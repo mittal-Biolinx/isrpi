@@ -1,0 +1,16 @@
+fastapi==0.168.0
+uvicorn[standard]==0.54.0
+sqlalchemy==2.1.10
+psycopg[binary]>=3.2
+pydantic>=2.13
+python-jose[cryptography]>=3.3
+bcrypt>=4.2
+httpx>=0.28
+beautifulsoup4>=4.12
+lxml>=5.0
+pdfminer.six>=20240706
+openpyxl>=3.1
+rapidfuzz>=3.9
+python-multipart>=0.0.9
+anthropic>=2.20
+pytest>=8
