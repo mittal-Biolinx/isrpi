@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ISRIP technical blueprint</title>
+<meta name="claude:search" content="Technical blueprint for a national platform mapping India's scientific researchers, institutions and laboratories, with a separate commercial intelligence layer. Readers scan the requirements, architecture, data model, data-source licences, a filterable list of 100 pilot institutions, costs, timeline and risk register. Plain white page with black type and red accents, like a timetable or specification sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#eee);--mut:light-dark(#555,#aaa);--line:light-dark(#ddd,#333);--red:#e4002b;--soft:light-dark(#f4f4f4,#1a1a1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header.hero{border-top:10px solid var(--red);padding:36px 0 28px;border-bottom:2px solid var(--ink)}
+.hero h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 14px;font-weight:800;font-stretch:112%}
+.hero p.lead{font-size:18px;max-width:68ch;margin:0 0 22px}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-top:2px solid var(--ink)}
+.fig{padding:12px 0;border-bottom:1px solid var(--line)}.fig b{display:block;font-size:44px;line-height:1;font-weight:800;font-stretch:112%}.fig span{color:var(--mut);font-size:14px}
+.ask{background:var(--red);color:#fff;padding:18px 20px;margin-top:20px}.ask h3{margin:0 0 6px;font-size:18px}.ask p{margin:0}
+.bars h3{margin:0 0 10px;font-size:15px}.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 2.5em;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+.bt{background:var(--soft);height:14px}.bt i{display:block;height:100%;background:var(--ink)}.bar b{text-align:right}
+nav.toc{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+nav.toc .scroll{display:flex;gap:4px;white-space:nowrap;padding:8px 0}nav.toc a{flex:none;color:var(--ink);text-decoration:none;padding:6px 10px;font-size:14px;border:1px solid var(--line)}nav.toc a:hover,nav.toc a:focus-visible{border-color:var(--red);outline:none}
+@media(max-width:900px){nav.toc{position:static}}
+main h2{font-size:30px;line-height:1.1;margin:48px 0 12px;padding-top:14px;border-top:4px solid var(--ink);font-stretch:112%}
+main h3{font-size:19px;margin:24px 0 8px}main p,main li{max-width:75ch}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{border-bottom:2px solid var(--ink)}
+pre{background:var(--soft);padding:14px;font-size:12.5px;line-height:1.45}
+a{color:var(--red)}strong{font-weight:700}
+.pilot input,.pilot select{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);min-height:44px}
+.pilot .ctl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.pilot .ctl input{flex:1 1 220px}
+.note{color:var(--mut);font-size:14px}
+footer{margin:60px 0 40px;padding-top:14px;border-top:2px solid var(--ink);color:var(--mut);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="hero"><div class="wrap grid">
+<div>
+<h1>ISRIP technical blueprint: build on official sources, keep the sales layer separate</h1>
+<p class="lead">This is Stage 1 of the India Scientific Research Intelligence Platform for Biolinx Lab System Pvt. Ltd. The backend MVP is already built and tested. The 100 pilot institutions and 16 data sources below were each checked against an official source on 12 December 2026.</p>
+<div class="figs">
+<div class="fig"><b>100</b><span>pilot institutions verified, 23 states and UTs</span></div>
+<div class="fig"><b>16</b><span>data sources with access and licence notes</span></div>
+<div class="fig"><b>38</b><span>automated tests passing (backend)</span></div>
+<div class="fig"><b>2</b><span>sources licensed non-commercial only</span></div>
+</div>
+<div class="ask"><h3>Decision needed from Biolinx</h3><p>The ORCID public API and Shodhganga (PhD theses) allow non-commercial use only. Right now they are excluded from the Biolinx commercial layer. Using them there would need ORCID membership or INFLIBNET permission. See risk R2.</p></div>
+</div>
+<div class="bars"><h3>Pilot institutions by parent body</h3><div class="bar"><span class="bl">CSIR</span><span class="bt"><i style="width:100%"></i></span><b>19</b></div><div class="bar"><span class="bl">Ministry of Education</span><span class="bt"><i style="width:89%"></i></span><b>17</b></div><div class="bar"><span class="bl">ICMR</span><span class="bt"><i style="width:79%"></i></span><b>15</b></div><div class="bar"><span class="bl">DBT / BRIC</span><span class="bt"><i style="width:74%"></i></span><b>14</b></div><div class="bar"><span class="bl">ICAR</span><span class="bt"><i style="width:63%"></i></span><b>12</b></div><div class="bar"><span class="bl">DAE</span><span class="bt"><i style="width:42%"></i></span><b>8</b></div><div class="bar"><span class="bl">DST</span><span class="bt"><i style="width:26%"></i></span><b>5</b></div><div class="bar"><span class="bl">Ministry of Education (UGC)</span><span class="bt"><i style="width:26%"></i></span><b>5</b></div><div class="bar"><span class="bl">MoHFW</span><span class="bt"><i style="width:11%"></i></span><b>2</b></div><div class="bar"><span class="bl">International organisation (DBT host)</span><span class="bt"><i style="width:5%"></i></span><b>1</b></div><div class="bar"><span class="bl">Government of Maharashtra</span><span class="bt"><i style="width:5%"></i></span><b>1</b></div><div class="bar"><span class="bl">Department of Pharmaceuticals</span><span class="bt"><i style="width:5%"></i></span><b>1</b></div>
+<p class="note">Weighted to life sciences, vaccines and bioprocess, with a deliberate mix of website platforms to test the crawler.</p></div>
+</div></header>
+<nav class="toc" aria-label="Sections"><div class="wrap scroll"><a href="#s-a">A. Product requirements</a><a href="#s-b">B. System architecture</a><a href="#s-c">C. Entity relationship model</a><a href="#s-d">D. National coverage strategy</a><a href="#s-e">E. 100 priority pilot instituti</a><a href="#s-f">F. Data source inventory</a><a href="#s-g">G. Web crawler technical archit</a><a href="#s-h">H. AI extraction and verificati</a><a href="#s-i">I. Application wireframes</a><a href="#s-j">J. Technology and infrastructur</a><a href="#s-k">K. Development timeline and tea</a><a href="#s-l">L. Risk register</a><a href="#pilot">Pilot list</a></div></nav>
+<main class="wrap">
+<h2 id="s-a">A. Product requirements</h2>
+<p><strong>Vision.</strong> A source-attributed, continuously updated map of India's research community: institutions, departments, laboratories, scientists, faculty, PhD scholars and their research areas. It has two logically separate layers:</p>
+<ol>
+<li><strong>National Research Directory.</strong> It is independent and standalone, and could later be offered to universities, funders and industry.</li>
+<li><strong>Biolinx Market Intelligence.</strong> It reads the directory and maps documented research to Biolinx product lines. Its leads, CRM status and territories live only in <code>bx_</code> tables. Only <code>sales</code> and <code>admin</code> users can see this layer.</li>
+</ol>
+<p><strong>Users and roles</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Can do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>admin</td>
+<td>Everything, including user management, audit log and export log</td>
+</tr>
+<tr>
+<td>curator</td>
+<td>Read, edit records, run crawls, resolve the review queue, export</td>
+</tr>
+<tr>
+<td>viewer</td>
+<td>Read and search only</td>
+</tr>
+<tr>
+<td>sales</td>
+<td>Read, Biolinx commercial layer, export leads</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Functional requirements (MVP = Stage 2)</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Requirement</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1</td>
+<td>Login with role-based access</td>
+<td>Built and tested</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>Institution registry with parent → child hierarchy (Ministry → Agency → Institute → Department/Lab)</td>
+<td>Built and tested</td>
+</tr>
+<tr>
+<td>F3</td>
+<td>Researcher database: multiple affiliations, designation history, A/B/C verification, confidence score</td>
+<td>Built and tested</td>
+</tr>
+<tr>
+<td>F4</td>
+<td>PhD scholar module: supervisor, co-supervisor, topic, thesis, years, status current/historical/unverified</td>
+<td>Built and tested</td>
+</tr>
+<tr>
+<td>F5</td>
+<td>Register a website URL for crawling, with a schedule</td>
+<td>Built and tested</td>
+</tr>
+<tr>
+<td>F6</td>
+<td>Crawler: robots.txt, sitemaps, link scoring, page classification, PDF text, change detection</td>
+<td>Built and tested on a fixture site. Live pilot run: see the test report</td>
+</tr>
+<tr>
+<td>F7</td>
+<td>AI extraction (Claude, JSON-schema output) with an anti-hallucination guard, plus a rule-based fallback</td>
+<td>Built. LLM path unit-tested with a stub; a live LLM run needs an API key</td>
+</tr>
+<tr>
+<td>F8</td>
+<td>Duplicate detection and merge only through review</td>
+<td>Built and tested</td>
+</tr>
+<tr>
+<td>F9</td>
+<td>Verification workflow and review queue</td>
+<td>Built and tested (API). UI in progress</td>
+</tr>
+<tr>
+<td>F10</td>
+<td>Natural-language and filtered search with taxonomy synonyms</td>
+<td>Built and tested (8 example queries)</td>
+</tr>
+<tr>
+<td>F11</td>
+<td>Excel/CSV export with source attribution, row limit and audit</td>
+<td>Built and tested</td>
+</tr>
+<tr>
+<td>F12</td>
+<td>Dashboard KPIs computed only from the database</td>
+<td>Built and tested</td>
+</tr>
+<tr>
+<td>F13</td>
+<td>Correction and removal requests (public form)</td>
+<td>Built and tested</td>
+</tr>
+<tr>
+<td>F14</td>
+<td>Biolinx product mapping, leads, territories, lead export</td>
+<td>Built and tested</td>
+</tr>
+<tr>
+<td>F15</td>
+<td>PDF reports</td>
+<td>Pending (Stage 3)</td>
+</tr>
+<tr>
+<td>F16</td>
+<td>Publication linking (OpenAlex/Crossref/PubMed)</td>
+<td>Schema ready; connector pending (Stage 3)</td>
+</tr>
+<tr>
+<td>F17</td>
+<td>Zoho CRM sync</td>
+<td>Designed (section J and the integration note); not built</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Non-functional requirements</strong>
+- Accuracy over volume. Never invent fields: a missing value stays null.
+- Every fact cites its source URL, collection date and extraction method.
+- Polite crawling. A host whose robots.txt cannot be read is skipped. Login pages, CAPTCHAs and bot walls are recorded as blocked and never bypassed.
+- DPDP Act 2023 alignment (see Risk R5): professional information only, correction and erasure workflow, audit logs, export logs.
+- Modular code: crawler, extraction, identity, search and commercial are separate services with small interfaces.</p>
+<hr />
+<h2 id="s-b">B. System architecture</h2>
+<pre><code> Browser (Next.js web app) ──HTTPS──► FastAPI (REST, JWT, RBAC)
+                                          │
+              ┌───────────────────────────┼──────────────────────────────┐
+              ▼                           ▼                              ▼
+  Directory services               Quality services               Commercial service (Biolinx)
+  • institutions / units           • identity matching            • product ↔ research mapping
+  • researchers / PhD              • duplicate queue              • leads, territories, CRM status
+  • taxonomy / search              • review queue, corrections    • writes bx_* tables only
+              │                           │                              │
+              └──────────────► PostgreSQL (directory schema │ commercial schema) ◄──────┘
+                                          ▲
+                Worker (job queue + scheduler) ──► Crawler engine
+                                                   • Fetcher: robots, delay, ETag, hash, bot-wall detection
+                                                   • Discovery: sitemap + scored links
+                                                   • Classifier: directory / profile / scholars / historical
+                                                   • Extractor: Claude (structured) → rule-based fallback; PDF text
+                                                   • Snapshots (gzip, per content hash)
+                External APIs (Stage 3): OpenAlex (CC0), Crossref, PubMed, ROR (CC0), ORCID (licence-dependent)
+</code></pre>
+<p><strong>Technology choices (evaluated)</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Prompt suggestion</th>
+<th>MVP choice</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Frontend</td>
+<td>Next.js, TS, Tailwind</td>
+<td>Next.js + TypeScript + Tailwind</td>
+<td>As suggested</td>
+</tr>
+<tr>
+<td>API</td>
+<td>FastAPI</td>
+<td>FastAPI</td>
+<td>As suggested</td>
+</tr>
+<tr>
+<td>DB</td>
+<td>PostgreSQL + pgvector</td>
+<td>PostgreSQL (SQLite for tests)</td>
+<td>pgvector is deferred until semantic search is needed. The schema is ready</td>
+</tr>
+<tr>
+<td>Search</td>
+<td>OpenSearch/Elasticsearch</td>
+<td>SQL with taxonomy synonym expansion</td>
+<td>At tens of thousands of records, SQL is fast and needs no extra server. The search service has one interface, so OpenSearch can replace it in Stage 4</td>
+</tr>
+<tr>
+<td>Crawler</td>
+<td>Scrapy + Playwright</td>
+<td>httpx + BeautifulSoup engine; Playwright flag per target</td>
+<td>Fine control over politeness and change detection at pilot scale. A Scrapy port is possible later behind the same engine interface</td>
+</tr>
+<tr>
+<td>Queue</td>
+<td>Celery + Redis</td>
+<td>DB-backed job table + worker</td>
+<td>One less server for a non-technical operator. Celery is the scale-out path</td>
+</tr>
+<tr>
+<td>AI</td>
+<td>LLM extraction</td>
+<td>Claude Opus 5.5 by default (configurable)</td>
+<td>Structured JSON output; see the cost options in J</td>
+</tr>
+<tr>
+<td>Hosting</td>
+<td>AWS/Azure + Docker</td>
+<td>Docker Compose on one VM (AWS Lightsail Mumbai)</td>
+<td>Simplest to run and back up. Move to managed services at Stage 4</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="s-c">C. Entity relationship model</h2>
+<pre><code>Institution (self-parent: ministry/agency → institute)
+  ├─&lt; OrgUnit (department | centre | laboratory | group; self-parent)
+  ├─&lt; CrawlTarget ─&lt; CrawlRun
+  │        └─&lt; CrawlPage (hash, ETag, snapshot, page_type) ─&lt; Evidence
+  └─&lt; Affiliation &gt;─ Researcher
+          (designation, role_category, is_pi, is_current, valid_from/to, evidence)
+Researcher ─&lt; ResearcherSpecialisation &gt;─ TaxonomyNode (self-parent)
+Researcher ─&lt; PhdRecord (as scholar)  ;  PhdRecord &gt;─ Researcher (as supervisor)
+Researcher ─&lt; ResearcherPublication &gt;─ Publication (DOI, OpenAlex, PMID)
+DuplicateCandidate (a_id, b_id, score, reasons, status) · ReviewItem · CorrectionRequest
+User · AuditLog · ExportLog · DataSource (licence, commercial_use_allowed)
+
+Commercial (bx_)  BxProductCategory ─&lt; BxResearchMapping
+                  BxLead (institution, researcher?, relevance+evidence, territory, crm_status, assigned_to, zoho_id)
+                  BxTerritory (states)
+</code></pre>
+<p>Key rules in the schema:
+- <strong>History is never overwritten.</strong> A designation change closes the old affiliation (<code>is_current=false</code>, <code>valid_to</code>) and opens a new one. The review queue gets an item.
+- <strong>Verified data is protected.</strong> If a crawl finds a different value for a field on a grade-A record, it creates a review item instead of overwriting.
+- <strong>Merges are reversible.</strong> The losing record keeps <code>merged_into_id</code> and moves its affiliations; nothing is deleted.
+- <strong>Removal requests</strong> set <code>suppressed</code> and clear the email and photo.</p>
+<p>Full definitions: <code>backend/app/models.py</code>.</p>
+<hr />
+<h2 id="s-d">D. National coverage strategy</h2>
+<ol>
+<li><strong>Seed from official parent lists.</strong> Use the CSIR (37 labs), ICMR (28 institutes), BRIC (13 sites / 14 institutes), ICAR, DAE (13 aided institutions) and Ministry of Education lists. Each institute keeps the URL it was verified from.</li>
+<li><strong>Pilot of 100</strong> (section E), weighted to life sciences and biotech, with deliberately varied website platforms: .res.in, .ac.in, .gov.in, .nic.in, .org, ASP.NET, JavaScript-heavy sites and bot-protected sites.</li>
+<li><strong>Expansion order (Stage 4).</strong> Remaining CSIR/ICMR/ICAR institutes, then the other IITs, NITs and IISERs, then central universities (UGC list), then state agricultural and veterinary universities, then government medical colleges (NMC list), then state universities and state R&amp;D departments.</li>
+<li><strong>Institution identity.</strong> Match institutions to ROR IDs (CC0 dump) for aliases and parent links, so we don't create duplicate institutions.</li>
+<li><strong>Researcher enrichment.</strong> OpenAlex authors by institution (ROR) add publications and topics, and help confirm identities. ORCID is used only within its licence.</li>
+<li><strong>Partnerships before scraping</strong> for INFLIBNET (VIDWAN, IRINS, Shodhganga) and DST NSTMIS. These hold the richest data but publish no reuse terms (or NC terms), so we ask in writing.</li>
+</ol>
+<hr />
+<h2 id="s-e">E. 100 priority pilot institutions</h2>
+<p>The full table, with official website, verification evidence URL, people-page URL (where found), focus and access notes, is in <code>data/seed/pilot_institutions.csv</code>. Every site was checked on 2026-12-12.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Count</th>
+<th>Verified from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CSIR national laboratories</td>
+<td>19</td>
+<td>csir.res.in/en/csir-labs-unit</td>
+</tr>
+<tr>
+<td>ICMR institutes</td>
+<td>15</td>
+<td>icmr.gov.in/Institutes</td>
+</tr>
+<tr>
+<td>DBT / BRIC institutes</td>
+<td>14</td>
+<td>rcb.res.in/i3c/about-bric.php, dbtindia.gov.in</td>
+</tr>
+<tr>
+<td>ICAR institutes and deemed universities</td>
+<td>12</td>
+<td>icar.org.in institute and deemed-university pages</td>
+</tr>
+<tr>
+<td>DAE units and aided institutions</td>
+<td>8</td>
+<td>dae.gov.in aided-institutions page; homepages</td>
+</tr>
+<tr>
+<td>IISc, IITs (9), IISERs (7)</td>
+<td>17</td>
+<td>ISTI vaccine-institute list; homepages</td>
+</tr>
+<tr>
+<td>DST autonomous institutes</td>
+<td>5</td>
+<td>homepages; dst.gov.in</td>
+</tr>
+<tr>
+<td>Central universities</td>
+<td>5</td>
+<td>homepages</td>
+</tr>
+<tr>
+<td>Other national (ICGEB, AIIMS, Pasteur Institute, Haffkine, NIPER)</td>
+<td>5</td>
+<td>ISTI list; homepages</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Access findings already recorded.</strong>
+- NCBS (ncbs.res.in) served a bot-protection "Access Denied" page. It is disabled for crawling until permission is obtained.
+- Bose Institute and the ISTI portal: robots.txt could not be read, so they are skipped (fail-closed).
+- BARC and IGCAR publish no scientist directory on the homepage.
+- The ICMR list links NIMR to its Hindi subdomain.</p>
+<hr />
+<h2 id="s-f">F. Data source inventory</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Access / API</th>
+<th>Licence and reuse</th>
+<th>Count (verified)</th>
+<th>Plan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Official institution websites</td>
+<td>Polite crawl</td>
+<td>Factual professional information; check each site</td>
+<td>–</td>
+<td><strong>Primary source</strong></td>
+</tr>
+<tr>
+<td>OpenAlex</td>
+<td>REST API with free key ($1/day free usage; paid plans from $5,000/yr)</td>
+<td><strong>CC0</strong></td>
+<td>–</td>
+<td>Publications, topics, co-authors</td>
+</tr>
+<tr>
+<td>ROR</td>
+<td>API + Zenodo dump</td>
+<td><strong>CC0</strong></td>
+<td>–</td>
+<td>Institution IDs and hierarchy</td>
+</tr>
+<tr>
+<td>Crossref</td>
+<td>REST; polite pool 10 req/interval, concurrency 3</td>
+<td>Metadata openly shared</td>
+<td>–</td>
+<td>DOI metadata</td>
+</tr>
+<tr>
+<td>PubMed E-utilities</td>
+<td>3 req/s (10 with key)</td>
+<td>Citations reusable; abstracts may carry copyright</td>
+<td>–</td>
+<td>Biomedical publications</td>
+</tr>
+<tr>
+<td>ORCID</td>
+<td>Public API 12 req/s; 25k/day anonymous, 100k/day with client ID</td>
+<td><strong>Non-commercial only</strong> for the public API; commercial use needs ORCID membership</td>
+<td>–</td>
+<td>Directory only, unless Biolinx joins ORCID</td>
+</tr>
+<tr>
+<td>Shodhganga (INFLIBNET)</td>
+<td>OAI-PMH</td>
+<td><strong>CC BY-NC-SA 4.0</strong></td>
+<td>5.31 lakh theses from 770 universities (30 Apr 2024, INFLIBNET brochure)</td>
+<td>PhD/supervisor data for the directory only; not for the Biolinx layer</td>
+</tr>
+<tr>
+<td>VIDWAN (INFLIBNET)</td>
+<td>Web UI only</td>
+<td>No reuse terms published</td>
+<td>Not published</td>
+<td>Seek written permission</td>
+</tr>
+<tr>
+<td>IRINS (INFLIBNET)</td>
+<td>Per-institution portals</td>
+<td>Not stated</td>
+<td>Not published</td>
+<td>Seek permission; check each instance's robots.txt</td>
+</tr>
+<tr>
+<td>NSTMIS R&amp;D directory (DST)</td>
+<td>Search UI, 2018 edition</td>
+<td>Not stated on page</td>
+<td>Not stated</td>
+<td>Request data from DST</td>
+</tr>
+<tr>
+<td>India S&amp;T portal</td>
+<td>Web UI</td>
+<td>robots.txt unreadable to us</td>
+<td>–</td>
+<td>Manual reference only</td>
+</tr>
+<tr>
+<td>CSIR / ICMR / BRIC / ICAR / DAE lists</td>
+<td>Official pages</td>
+<td>Government sites</td>
+<td>37 / 28 / 13 / – / 13</td>
+<td>Used for the seed list</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each source's <code>commercial_use_allowed</code> flag is stored in the database. The Biolinx lead builder skips any researcher whose evidence came from a source without that flag.</p>
+<hr />
+<h2 id="s-g">G. Web crawler technical architecture</h2>
+<ol>
+<li><strong>Register</strong> an institution website (Admin → Institutions or Crawler). Optional seed URLs. Schedule: daily, weekly, monthly or manual. Limits on pages and depth.</li>
+<li><strong>Robots and politeness.</strong> Fetch robots.txt once per host. A 404 means no rules. A 5xx, timeout, 401 or 403 means skip the host. The client respects Crawl-delay, waits at least 5 s per host by default, and sends an identifying User-Agent.</li>
+<li><strong>Discovery.</strong> It starts from robots-declared or /sitemap.xml URLs, which are scored, plus the homepage. A priority queue orders links by anchor and URL vocabulary: faculty, scientists, people, scholars, PhD, laboratories, departments. Negative terms are tenders, recruitment, news, gallery and login. Links from a directory page whose anchor looks like a person's name get a boost.</li>
+<li><strong>Fetch.</strong> Conditional GET with ETag and Last-Modified, a SHA-256 content hash and a size cap. Bot walls, CAPTCHAs and login forms are detected, recorded as blocked and <strong>not bypassed</strong>.</li>
+<li><strong>Classify each page:</strong> directory, profile, phd_list, historical (former, retired, alumni), department, laboratory or other. PDFs go through text extraction first. OCR is not automatic: scanned PDFs are flagged.</li>
+<li><strong>Extract</strong> with Claude using JSON-schema output when enabled. Otherwise, or on failure, use the rule-based extractor.</li>
+<li><strong>Ingest</strong> through the identity engine (section H), then classify into the taxonomy.</li>
+<li><strong>Change detection.</strong> Unchanged pages are not re-processed, but the people on them are marked as seen. Changed pages produce designation-change and "not seen on source" review items. 404 and 410 responses are logged as broken URLs.</li>
+<li><strong>Snapshots.</strong> Every fetched version is stored as a gzip file under its hash.</li>
+<li><strong>Run report:</strong> pages fetched, unchanged, blocked and failed; new and updated researchers; duplicates flagged; page types.</li>
+</ol>
+<hr />
+<h2 id="s-h">H. AI extraction and verification workflow</h2>
+<pre><code>page ─► classifier ─► Claude extractor (JSON schema; copy verbatim; null if absent)
+                         │ guard: drop any person whose name is not literally on the page
+                         │ guard: drop e-mails not literally on the page
+                         ▼
+                    rule-based fallback (no key / error / refusal)
+                         ▼
+          identity engine:
+            same ORCID ─► same person
+            same official e-mail ─► same person
+            same institution + identical name ─► update
+            similar name or other institution ─► NEW record + DuplicateCandidate (never auto-merge)
+                         ▼
+          confidence = source type + designation + e-mail on institute domain + interests + profile URL + ORCID
+          &lt; 0.5 ─► review queue
+                         ▼
+          verification grade:
+            A  officially verified (curator action, or later an institutional data agreement)
+            B  extracted from an identifiable public source (default)
+            C  historical (former/retired pages) or needs review
+</code></pre>
+<p>E-mails are kept only when published on the institution's own domain. Personal webmail is dropped. Phone numbers and home addresses are never stored.</p>
+<hr />
+<h2 id="s-i">I. Application wireframes</h2>
+<p>The live screens are in the Next.js app (<code>frontend/</code>). The layout is a left navigation with 17 sections and a top bar (search, user, role):</p>
+<ul>
+<li><strong>Dashboard:</strong> KPI tiles (researchers, verified A, institutions, departments, labs, PhD, scientists, PIs, awaiting review, crawler success rate), state bars, agency bars, discipline bars and recent updates.</li>
+<li><strong>Researcher directory:</strong> a plain-English search box with an "interpreted as" line, filter chips, a results table (name, designation, institution, state, specialisations, grade, source link) and an Export button.</li>
+<li><strong>Researcher profile:</strong> header, current and past affiliations (each with its evidence quote and link), specialisations with reasoning, PhD links, IDs and a "request correction" link.</li>
+<li><strong>Institutions:</strong> a filterable table, then a detail page with hierarchy, departments and labs, researchers and the crawl target.</li>
+<li><strong>Crawler management:</strong> targets with schedule and last run, a Run button, and a run report with a page list showing type, status and block reasons.</li>
+<li><strong>Data verification:</strong> tabs for the review queue, duplicate pairs (side by side, merge or distinct) and correction requests.</li>
+<li><strong>Commercial intelligence (sales/admin only):</strong> a lead table with categories, evidence and territory, a CRM status editor, an export button and the product mapping.</li>
+<li><strong>Data sources, Reports, Administration</strong> (users, audit log, export log).</li>
+</ul>
+<hr />
+<h2 id="s-j">J. Technology and infrastructure cost estimate</h2>
+<p>Prices were checked on 2026-12-12. Amounts are USD per month unless marked.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Pilot (100 institutions)</th>
+<th>Stage 4 (≈1,500 institutions)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>App server: AWS Lightsail Linux, Mumbai</td>
+<td>8 GB / 2 vCPU bundle <strong>$44</strong></td>
+<td>16 GB / 4 vCPU bundle <strong>$84</strong></td>
+</tr>
+<tr>
+<td>Managed PostgreSQL: Lightsail DB</td>
+<td>Optional; the pilot runs Postgres in Docker on the same server</td>
+<td>4 GB HA <strong>$120</strong></td>
+</tr>
+<tr>
+<td>Backups / snapshots</td>
+<td>≈ $5</td>
+<td>≈ $20</td>
+</tr>
+<tr>
+<td>Domain + TLS</td>
+<td>≈ $1 (TLS is free with Let's Encrypt)</td>
+<td>≈ $1</td>
+</tr>
+<tr>
+<td>OpenAlex API</td>
+<td>Free tier ($1/day usage)</td>
+<td>Member plan $5,000/yr if needed</td>
+</tr>
+<tr>
+<td><strong>LLM extraction: Claude Opus 5.5</strong> ($4 / $20 per M tokens)</td>
+<td>≈ 6,000 pages × ~$0.10 = <strong>≈ $600 one-time</strong>, then ≈ $120/mo for changed pages</td>
+<td>≈ $9,000 one-time, ≈ $1,800/mo</td>
+</tr>
+<tr>
+<td>LLM alternative: Claude Haiku 5.5 ($0.10 / $0.50 per M tokens)</td>
+<td>≈ <strong>$15 one-time</strong>, ≈ $3/mo</td>
+<td>≈ $225 one-time, ≈ $45/mo</td>
+</tr>
+<tr>
+<td>No-LLM mode (rule-based only)</td>
+<td>$0</td>
+<td>$0</td>
+</tr>
+</tbody>
+</table></div>
+<p>Assumptions: about 15k input and 2k output tokens per people page; about 60 people pages per institution; about 20% of pages change each month. LLM prices are from Anthropic's published rates. The model is set by one variable (<code>ISRIP_LLM_MODEL</code>). <strong>Recommendation:</strong> run the pilot with the rule-based extractor plus Opus 5.5 on pages where the rule-based extractor finds nothing. Then compare accuracy against Haiku 5.5 on a sample before choosing the model for scale.</p>
+<hr />
+<h2 id="s-k">K. Development timeline and team</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Weeks</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 Research &amp; architecture</td>
+<td>done</td>
+<td>This blueprint, seed list, source inventory</td>
+</tr>
+<tr>
+<td>2 MVP</td>
+<td>1–3</td>
+<td>Backend (done) · web UI · Docker deploy · first pilot crawl</td>
+</tr>
+<tr>
+<td>3 Testing &amp; enrichment</td>
+<td>4–7</td>
+<td>Accuracy test on 20–30 institutions with manual gold sample · OpenAlex/ROR connectors · PDF reports · Playwright for JS sites</td>
+</tr>
+<tr>
+<td>4 National expansion</td>
+<td>8–20</td>
+<td>+1,400 institutions in waves · OpenSearch · Celery workers · managed Postgres</td>
+</tr>
+<tr>
+<td>5 Biolinx integration</td>
+<td>12–16 (parallel)</td>
+<td>Zoho CRM sync · territory/sales assignment · commercial reports</td>
+</tr>
+</tbody>
+</table></div>
+<p>Suggested team after the MVP: 1 full-stack engineer (part-time is enough for operations), 1 data curator per 300 institutions for review-queue work, and a legal/DPDP adviser (a few hours for the privacy notice and data-sharing requests). An Anthropic API key and an AWS account are needed.</p>
+<hr />
+<h2 id="s-l">L. Risk register</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Risk</th>
+<th>Area</th>
+<th>Likelihood / impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R1</td>
+<td>Sites block crawling (robots, bot walls such as NCBS, JS-only sites)</td>
+<td>Accessibility</td>
+<td>High / Medium</td>
+<td>Fail-closed robots handling; never bypass; ask institutions for permission or data; Playwright only where permitted; public APIs (OpenAlex) for coverage</td>
+</tr>
+<tr>
+<td>R2</td>
+<td><strong>Non-commercial licences</strong> (ORCID public API, Shodhganga CC BY-NC-SA) contaminate the commercial layer</td>
+<td>Data rights</td>
+<td>High / High</td>
+<td>Per-source <code>commercial_use_allowed</code> flag enforced in the lead builder; ORCID membership or written permission before commercial use. <strong>Decision needed from Biolinx</strong></td>
+</tr>
+<tr>
+<td>R3</td>
+<td>VIDWAN/IRINS/NSTMIS publish no reuse terms</td>
+<td>Data rights</td>
+<td>Medium / Medium</td>
+<td>Not crawled; written requests to INFLIBNET and DST</td>
+</tr>
+<tr>
+<td>R4</td>
+<td>Wrong person merged, or a stale person shown as current</td>
+<td>Accuracy</td>
+<td>Medium / High</td>
+<td>No name-only merges; duplicate review; A/B/C grades; "not seen on source" review; history kept</td>
+</tr>
+<tr>
+<td>R5</td>
+<td>DPDP Act 2023 obligations. The DPDP Rules were notified 14 Nov 2025 with an 18-month phased timeline</td>
+<td>Data protection</td>
+<td>Medium / High</td>
+<td>Professional data only; privacy notice and purpose statement; correction/removal workflow (built); audit and export logs (built); retention policy; legal review before go-live and before any outreach use</td>
+</tr>
+<tr>
+<td>R6</td>
+<td>LLM hallucinations</td>
+<td>Accuracy</td>
+<td>Medium / High</td>
+<td>JSON schema; verbatim-presence guard for names and e-mails; rule-based fallback; confidence scores; review queue</td>
+</tr>
+<tr>
+<td>R7</td>
+<td>LLM cost overrun at national scale</td>
+<td>Operating cost</td>
+<td>Medium / Medium</td>
+<td>Change detection (only changed pages); model choice per budget; no-LLM mode</td>
+</tr>
+<tr>
+<td>R8</td>
+<td>Scale beyond one server</td>
+<td>Scalability</td>
+<td>Low (pilot) / Medium</td>
+<td>Stateless API; DB-backed jobs move to Celery; search moves to OpenSearch; managed Postgres</td>
+</tr>
+<tr>
+<td>R9</td>
+<td>Commercial layer perceived as a sales database built from researcher data</td>
+<td>Reputation</td>
+<td>Medium / Medium</td>
+<td>Logical separation; relevance labelled as indicator only; no automated outreach; export logs</td>
+</tr>
+<tr>
+<td>R10</td>
+<td>Institution website restructures break extraction</td>
+<td>Accuracy</td>
+<td>High / Low</td>
+<td>Monthly re-crawl, broken-URL reports, generic classifier instead of per-site rules</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="pilot">Full list: 100 pilot institutions</h2>
+<p class="note">Each row shows the official website and the page where it was confirmed, checked on 2026-12-12. Access notes record what the crawler must respect.</p>
+<div class="pilot"><div class="ctl"><input id="f" type="search" placeholder="Filter by name, city, state or focus" aria-label="Filter institutions"><select id="g" aria-label="Parent body"><option value="">All parent bodies</option></select></div>
+<p class="note" id="cnt"></p>
+<div class="scroll"><table class="stack" id="t"><thead><tr><th>#</th><th>Institution</th><th>Parent</th><th>City, state</th><th>Focus</th><th>Website</th><th>Verified from</th><th>Access note</th></tr></thead><tbody></tbody></table></div></div>
+<footer>Source files: docs/BLUEPRINT.md, data/seed/pilot_institutions.csv and data/seed/data_sources.json in the repository mittal-Biolinx/isrpi. Prices were checked on 2026-12-12 and should be rechecked before purchase.</footer>
+</main>
+<script type="application/json" id="data">[{"rank": 1, "short": "CSIR-CDRI", "name": "CSIR-Central Drug Research Institute", "parent": "CSIR", "city": "Lucknow", "state": "Uttar Pradesh", "website": "https://cdri.res.in/", "evidence": "https://www.csir.res.in/en/csir-labs-unit", "people_page": "", "focus": "Drug discovery; pharmacology; medicinal chemistry", "access_note": ""}, {"rank": 2, "short": "CSIR-CCMB", "name": "CSIR-Centre for Cellular and Molecular Biology", "parent": "CSIR", "city": "Hyderabad", "state": "Telangana", "website": "https://www.ccmb.res.in/", "evidence": "https://www.csir.res.in/en/csir-labs-unit", "people_page": "", "focus": "Cell & molecular biology; genomics", "access_note": ""}, {"rank": 3, "short": "CSIR-IGIB", "name": "CSIR-Institute of Genomics and Integrative Biology", "parent": "CSIR", "city": "New Delhi", "state": "Delhi", "website": "https://www.igib.res.in/", "evidence": "https://www.csir.res.in/en/csir-labs-unit", "people_page": "", "focus": "Genomics; systems biology", "access_note": ""}, {"rank": 4, "short": "CSIR-IICB", "name": "CSIR-Indian Institute of Chemical Biology", "parent": "CSIR", "city": "Kolkata", "state": "West Bengal", "website": "https://iicb.res.in/", "evidence": "https://www.csir.res.in/en/csir-labs-unit", "people_page": "", "focus": "Chemical biology; infectious disease; structural biology", "access_note": ""}, {"rank": 5, "short": "CSIR-IICT", "name": "CSIR-Indian Institute of Chemical Technology", "parent": "CSIR", "city": "Hyderabad", "state": "Telangana", "website": "https://www.iict.res.in/", "evidence": "https://www.csir.res.in/en/csir-labs-unit", "people_page": "", "focus": "Chemical technology; process chemistry", "access_note": ""}, {"rank": 6, "short": "CSIR-IIIM", "name": "CSIR-Indian Institute of Integrative Medicine", "parent": "CSIR", "city": "Jammu", "state": "Jammu and Kashmir", "website": "https://iiim.res.in/", "evidence": "https://www.csir.res.in/en/csir-labs-unit", "people_page": "", "focus": "Natural products; fermentation; drug discovery", "access_note": ""}, {"rank": 7, "short": "CSIR-IITR", "name": "CSIR-Indian Institute of Toxicology Research", "parent": "CSIR", "city": "Lucknow", "state": "Uttar Pradesh", "website": "http://iitrindia.org/", "evidence": "https://www.csir.res.in/en/csir-labs-unit", "people_page": "", "focus": "Toxicology; environmental health", "access_note": ""}, {"rank": 8, "short": "CSIR-IMTECH", "name": "CSIR-Institute of Microbial Technology", "parent": "CSIR", "city": "Chandigarh", "state": "Chandigarh", "website": "https://www.imtech.res.in/", "evidence": "https://www.csir.res.in/en/csir-labs-unit", "people_page": "", "focus": "Microbiology; protein engineering; bioprocess", "access_note": ""}, {"rank": 9, "short": "CSIR-NCL", "name": "CSIR-National Chemical Laboratory", "parent": "CSIR", "city": "Pune", "state": "Maharashtra", "website": "https://www.ncl-india.org/", "evidence": "https://www.csir.res.in/en/csir-labs-unit", "people_page": "", "focus": "Chemistry; biochemical sciences; chemical engineering", "access_note": ""}, {"rank": 10, "short": "CSIR-NBRI", "name": "CSIR-National Botanical Research Institute", "parent": "CSIR", "city": "Lucknow", "state": "Uttar Pradesh", "website": "https://www.nbri.res.in/", "evidence": "https://www.csir.res.in/en/csir-labs-unit", "people_page": "", "focus": "Plant sciences; plant biotechnology", "access_note": ""}, {"rank": 11, "short": "CSIR-CFTRI", "name": "CSIR-Central Food Technological Research Institute", "parent": "CSIR", "city": "Mysuru", "state": "Karnataka", "website": "https://cftri.res.in/", "evidence": "https://www.csir.res.in/en/csir-labs-unit", "people_page": "", "focus": "Food science; food biotechnology", "access_note": ""}, {"rank": 12, "short": "CSIR-CIMAP", "name": "CSIR-Central Institute of Medicinal and Aromatic Plants", "parent": "CSIR", "city": "Lucknow", "state": "Uttar Pradesh", "website": "https://www.cimap.res.in/pages/AdminHomePage.aspx", "evidence": "https://www.csir.res.in/en/csir-labs-unit", "people_page": "", "focus": "Medicinal plants; phytochemistry", "access_note": ""}, {"rank": 13, "short": "CSIR-IHBT", "name": "CSIR-Institute of Himalayan Bioresource Technology", "parent": "CSIR", "city": "Palampur", "state": "Himachal Pradesh", "website": "https://www.ihbt.res.in/en/", "evidence": "https://www.csir.res.in/en/csir-labs-unit", "people_page": "", "focus": "Bioresources; plant biotech; food tech", "access_note": ""}, {"rank": 14, "short": "CSIR-NEERI", "name": "CSIR-National Environmental Engineering Research Institute", "parent": "CSIR", "city": "Nagpur", "state": "Maharashtra", "website": "https://www.neeri.res.in/", "evidence": "https://www.csir.res.in/en/csir-labs-unit", "people_page": "", "focus": "Environmental science; environmental biotech", "access_note": ""}, {"rank": 15, "short": "CSIR-NEIST", "name": "CSIR-North-East Institute of Science and Technology", "parent": "CSIR", "city": "Jorhat", "state": "Assam", "website": "https://neist.res.in/", "evidence": "https://www.csir.res.in/en/csir-labs-unit", "people_page": "", "focus": "Natural products; biotechnology; chemistry", "access_note": ""}, {"rank": 16, "short": "CSIR-NIIST", "name": "CSIR-National Institute for Interdisciplinary Science and Technology", "parent": "CSIR", "city": "Thiruvananthapuram", "state": "Kerala", "website": "https://www.niist.res.in/", "evidence": "https://www.csir.res.in/en/csir-labs-unit", "people_page": "", "focus": "Agro-processing; microbial processes; materials", "access_note": ""}, {"rank": 17, "short": "CSIR-CSMCRI", "name": "CSIR-Central Salt and Marine Chemicals Research Institute", "parent": "CSIR", "city": "Bhavnagar", "state": "Gujarat", "website": "https://www.csmcri.res.in/", "evidence": "https://www.csir.res.in/en/csir-labs-unit", "people_page": "", "focus": "Marine biotech; membranes; chemistry", "access_note": ""}, {"rank": 18, "short": "CSIR-CLRI", "name": "CSIR-Central Leather Research Institute", "parent": "CSIR", "city": "Chennai", "state": "Tamil Nadu", "website": "https://www.clri.org/", "evidence": "https://www.csir.res.in/en/csir-labs-unit", "people_page": "", "focus": "Biomaterials; biochemistry; leather science", "access_note": ""}, {"rank": 19, "short": "CSIR-NIO", "name": "CSIR-National Institute of Oceanography", "parent": "CSIR", "city": "Goa", "state": "Goa", "website": "https://www.nio.org/", "evidence": "https://www.csir.res.in/en/csir-labs-unit", "people_page": "", "focus": "Marine biology; oceanography", "access_note": ""}, {"rank": 20, "short": "ICMR-NIV", "name": "ICMR-National Institute of Virology", "parent": "ICMR", "city": "Pune", "state": "Maharashtra", "website": "https://niv.icmr.org.in/", "evidence": "https://www.icmr.gov.in/Institutes", "people_page": "", "focus": "Virology; vaccine research; diagnostics", "access_note": ""}, {"rank": 21, "short": "ICMR-NIRT", "name": "ICMR-National Institute for Research in Tuberculosis", "parent": "ICMR", "city": "Chennai", "state": "Tamil Nadu", "website": "https://www.nirt.res.in/", "evidence": "https://www.icmr.gov.in/Institutes", "people_page": "", "focus": "Tuberculosis; microbiology; clinical research", "access_note": ""}, {"rank": 22, "short": "ICMR-NIE", "name": "ICMR-National Institute of Epidemiology", "parent": "ICMR", "city": "Chennai", "state": "Tamil Nadu", "website": "https://nie.gov.in/", "evidence": "https://www.icmr.gov.in/Institutes", "people_page": "", "focus": "Epidemiology; public health", "access_note": ""}, {"rank": 23, "short": "ICMR-NIN", "name": "ICMR-National Institute of Nutrition", "parent": "ICMR", "city": "Hyderabad", "state": "Telangana", "website": "https://www.nin.res.in/", "evidence": "https://www.icmr.gov.in/Institutes", "people_page": "", "focus": "Nutrition; food science; biochemistry", "access_note": ""}, {"rank": 24, "short": "ICMR-NIRBI", "name": "ICMR-National Institute for Research in Bacterial Infections", "parent": "ICMR", "city": "Kolkata", "state": "West Bengal", "website": "https://www.niced.org.in", "evidence": "https://www.icmr.gov.in/Institutes", "people_page": "", "focus": "Bacterial infections; enteric diseases; microbiology", "access_note": ""}, {"rank": 25, "short": "ICMR-NIRBID", "name": "ICMR-National Institute for Research on Blood and Immune Disorders", "parent": "ICMR", "city": "Mumbai", "state": "Maharashtra", "website": "https://niih.org.in/", "evidence": "https://www.icmr.gov.in/Institutes", "people_page": "", "focus": "Immunohaematology; immunology", "access_note": ""}, {"rank": 26, "short": "ICMR-NIRWH", "name": "ICMR-National Institute for Research on Women's Health", "parent": "ICMR", "city": "Mumbai", "state": "Maharashtra", "website": "https://nirrch.res.in/", "evidence": "https://www.icmr.gov.in/Institutes", "people_page": "", "focus": "Reproductive biology; women's health", "access_note": ""}, {"rank": 27, "short": "ICMR-NITVAR", "name": "ICMR-National Institute of Translational Virology and AIDS Research", "parent": "ICMR", "city": "Pune", "state": "Maharashtra", "website": "https://www.nari-icmr.res.in", "evidence": "https://www.icmr.gov.in/Institutes", "people_page": "", "focus": "HIV/AIDS; virology; vaccine trials", "access_note": ""}, {"rank": 28, "short": "ICMR-NICPR", "name": "ICMR-National Institute of Cancer Prevention and Research", "parent": "ICMR", "city": "Noida", "state": "Uttar Pradesh", "website": "https://nicpr.org/", "evidence": "https://www.icmr.gov.in/Institutes", "people_page": "", "focus": "Cancer research; molecular oncology", "access_note": ""}, {"rank": 29, "short": "ICMR-JALMA", "name": "ICMR-National JALMA Institute for Leprosy and Other Mycobacterial Diseases", "parent": "ICMR", "city": "Agra", "state": "Uttar Pradesh", "website": "https://www.jalma-icmr.org.in/", "evidence": "https://www.icmr.gov.in/Institutes", "people_page": "", "focus": "Mycobacteriology; immunology", "access_note": ""}, {"rank": 30, "short": "ICMR-NIMR", "name": "ICMR-National Institute of Malaria Research", "parent": "ICMR", "city": "New Delhi", "state": "Delhi", "website": "https://hindi.nimr.org.in/", "evidence": "https://www.icmr.gov.in/Institutes", "people_page": "", "focus": "Malaria; parasitology; vector biology", "access_note": "ICMR listing links to the Hindi subdomain; English site to be confirmed at crawl time"}, {"rank": 31, "short": "ICMR-NIREH", "name": "ICMR-National Institute for Research in Environmental Health", "parent": "ICMR", "city": "Bhopal", "state": "Madhya Pradesh", "website": "https://nireh.icmr.org.in/", "evidence": "https://www.icmr.gov.in/Institutes", "people_page": "", "focus": "Environmental health; toxicology", "access_note": ""}, {"rank": 32, "short": "ICMR-VCRC", "name": "ICMR-National Institute of Vector Control Research", "parent": "ICMR", "city": "Puducherry", "state": "Puducherry", "website": "https://vcrc.icmr.org.in/", "evidence": "https://www.icmr.gov.in/Institutes", "people_page": "", "focus": "Vector biology; entomology", "access_note": ""}, {"rank": 33, "short": "ICMR-NIHR-BBS", "name": "ICMR-National Institute of Health Research, Bhubaneswar", "parent": "ICMR", "city": "Bhubaneswar", "state": "Odisha", "website": "https://www.rmrcbbsr.gov.in/", "evidence": "https://www.icmr.gov.in/Institutes", "people_page": "", "focus": "Infectious disease; microbiology", "access_note": ""}, {"rank": 34, "short": "ICMR-NIOHR", "name": "ICMR-National Institute of Occupational Health Research", "parent": "ICMR", "city": "Ahmedabad", "state": "Gujarat", "website": "https://www.nioh.org/", "evidence": "https://www.icmr.gov.in/Institutes", "people_page": "", "focus": "Occupational health; toxicology", "access_note": ""}, {"rank": 35, "short": "BRIC-NII", "name": "BRIC-National Institute of Immunology", "parent": "DBT / BRIC", "city": "New Delhi", "state": "Delhi", "website": "https://nii.res.in/", "evidence": "https://rcb.res.in/i3c/about-bric.php", "people_page": "", "focus": "Immunology; vaccine biology; reproductive biology", "access_note": ""}, {"rank": 36, "short": "BRIC-NCCS", "name": "BRIC-National Centre for Cell Science", "parent": "DBT / BRIC", "city": "Pune", "state": "Maharashtra", "website": "https://www.nccs.res.in/", "evidence": "https://rcb.res.in/i3c/about-bric.php", "people_page": "", "focus": "Cell biology; cell culture repository", "access_note": ""}, {"rank": 37, "short": "BRIC-NBRC", "name": "BRIC-National Brain Research Centre", "parent": "DBT / BRIC", "city": "Manesar", "state": "Haryana", "website": "http://www.nbrc.ac.in/html/nbrc/index.html", "evidence": "https://rcb.res.in/i3c/about-bric.php", "people_page": "", "focus": "Neuroscience", "access_note": ""}, {"rank": 38, "short": "BRIC-CDFD", "name": "BRIC-Centre for DNA Fingerprinting and Diagnostics", "parent": "DBT / BRIC", "city": "Hyderabad", "state": "Telangana", "website": "http://www.cdfd.org.in/", "evidence": "https://rcb.res.in/i3c/about-bric.php", "people_page": "", "focus": "Molecular diagnostics; genetics", "access_note": ""}, {"rank": 39, "short": "BRIC-NIPGR", "name": "BRIC-National Institute of Plant Genome Research", "parent": "DBT / BRIC", "city": "New Delhi", "state": "Delhi", "website": "https://nipgr.ac.in/home/home.php", "evidence": "https://rcb.res.in/i3c/about-bric.php", "people_page": "", "focus": "Plant genomics", "access_note": ""}, {"rank": 40, "short": "BRIC-ILS", "name": "BRIC-Institute of Life Sciences", "parent": "DBT / BRIC", "city": "Bhubaneswar", "state": "Odisha", "website": "https://www.ils.res.in/", "evidence": "https://rcb.res.in/i3c/about-bric.php", "people_page": "", "focus": "Infectious disease; vaccine; cancer biology", "access_note": ""}, {"rank": 41, "short": "BRIC-IBSD", "name": "BRIC-Institute of Bioresources and Sustainable Development", "parent": "DBT / BRIC", "city": "Imphal", "state": "Manipur", "website": "https://ibsd.gov.in/ibsd/home/index.php", "evidence": "https://rcb.res.in/i3c/about-bric.php", "people_page": "", "focus": "Bioresources; microbial biotech", "access_note": ""}, {"rank": 42, "short": "BRIC-RGCB", "name": "BRIC-Rajiv Gandhi Centre for Biotechnology", "parent": "DBT / BRIC", "city": "Thiruvananthapuram", "state": "Kerala", "website": "https://www.rgcb.res.in/", "evidence": "https://rcb.res.in/i3c/about-bric.php", "people_page": "", "focus": "Disease biology; molecular medicine", "access_note": ""}, {"rank": 43, "short": "BRIC-inStem", "name": "BRIC-Institute for Stem Cell Science and Regenerative Medicine", "parent": "DBT / BRIC", "city": "Bengaluru", "state": "Karnataka", "website": "https://instem.res.in/", "evidence": "https://rcb.res.in/i3c/about-bric.php", "people_page": "", "focus": "Stem cell research; regenerative medicine", "access_note": ""}, {"rank": 44, "short": "BRIC-THSTI", "name": "BRIC-Translational Health Science and Technology Institute", "parent": "DBT / BRIC", "city": "Faridabad", "state": "Haryana", "website": "https://thsti.res.in/", "evidence": "https://rcb.res.in/i3c/about-bric.php", "people_page": "", "focus": "Translational research; vaccines; diagnostics", "access_note": ""}, {"rank": 45, "short": "BRIC-NIBMG", "name": "BRIC-National Institute of Biomedical Genomics", "parent": "DBT / BRIC", "city": "Kalyani", "state": "West Bengal", "website": "https://www.nibmg.ac.in/", "evidence": "https://rcb.res.in/i3c/about-bric.php", "people_page": "", "focus": "Biomedical genomics", "access_note": ""}, {"rank": 46, "short": "BRIC-NIAB", "name": "BRIC-National Institute of Animal Biotechnology", "parent": "DBT / BRIC", "city": "Hyderabad", "state": "Telangana", "website": "https://www.niab.res.in/", "evidence": "https://rcb.res.in/i3c/about-bric.php", "people_page": "", "focus": "Animal biotechnology; vaccines", "access_note": ""}, {"rank": 47, "short": "BRIC-NABI", "name": "BRIC-National Agri-Food Biotechnology Institute", "parent": "DBT / BRIC", "city": "Mohali", "state": "Punjab", "website": "https://nabi.res.in/", "evidence": "https://rcb.res.in/i3c/about-bric.php", "people_page": "", "focus": "Agri-food biotechnology; bioprocessing", "access_note": ""}, {"rank": 48, "short": "BRIC-RCB", "name": "BRIC-Regional Centre for Biotechnology", "parent": "DBT / BRIC", "city": "Faridabad", "state": "Haryana", "website": "https://rcb.res.in/", "evidence": "https://rcb.res.in/i3c/about-bric.php (page hosted on this domain)", "people_page": "", "focus": "Structural biology; infection biology; bioprocess training", "access_note": ""}, {"rank": 49, "short": "ICAR-IARI", "name": "ICAR-Indian Agricultural Research Institute", "parent": "ICAR", "city": "New Delhi", "state": "Delhi", "website": "http://www.iari.res.in/", "evidence": "https://icar.org.in/en/deemed-universities", "people_page": "", "focus": "Crop science; plant biotech; microbiology", "access_note": ""}, {"rank": 50, "short": "ICAR-NDRI", "name": "ICAR-National Dairy Research Institute", "parent": "ICAR", "city": "Karnal", "state": "Haryana", "website": "http://www.ndri.res.in/", "evidence": "https://icar.org.in/en/deemed-universities", "people_page": "", "focus": "Dairy microbiology; animal biotech", "access_note": ""}, {"rank": 51, "short": "ICAR-IVRI", "name": "ICAR-Indian Veterinary Research Institute", "parent": "ICAR", "city": "Izatnagar (Bareilly)", "state": "Uttar Pradesh", "website": "http://www.ivri.nic.in/", "evidence": "https://icar.org.in/en/deemed-universities", "people_page": "", "focus": "Veterinary sciences; animal vaccines", "access_note": ""}, {"rank": 52, "short": "ICAR-CIFE", "name": "ICAR-Central Institute of Fisheries Education", "parent": "ICAR", "city": "Mumbai", "state": "Maharashtra", "website": "http://www.cife.edu.in/", "evidence": "https://icar.org.in/en/deemed-universities", "people_page": "", "focus": "Fisheries; aquatic biotech", "access_note": ""}, {"rank": 53, "short": "ICAR-NIPB", "name": "ICAR-National Institute for Plant Biotechnology", "parent": "ICAR", "city": "New Delhi", "state": "Delhi", "website": "https://www.nipb.res.in/", "evidence": "https://icar.org.in/en/institutes", "people_page": "", "focus": "Plant biotechnology; genomics", "access_note": ""}, {"rank": 54, "short": "ICAR-IIAB", "name": "ICAR-Indian Institute of Agricultural Biotechnology", "parent": "ICAR", "city": "Ranchi", "state": "Jharkhand", "website": "http://www.icar-iiab.res.in/", "evidence": "https://icar.org.in/en/institutes", "people_page": "", "focus": "Agricultural biotechnology", "access_note": ""}, {"rank": 55, "short": "ICAR-NBAGR", "name": "ICAR-National Bureau of Animal Genetic Resources", "parent": "ICAR", "city": "Karnal", "state": "Haryana", "website": "https://nbagr.res.in/", "evidence": "https://icar.org.in/en/institutes", "people_page": "", "focus": "Animal genetics", "access_note": ""}, {"rank": 56, "short": "ICAR-NBPGR", "name": "ICAR-National Bureau of Plant Genetic Resources", "parent": "ICAR", "city": "New Delhi", "state": "Delhi", "website": "https://nbpgr.org.in/", "evidence": "https://icar.org.in/en/institutes", "people_page": "", "focus": "Plant genetic resources", "access_note": ""}, {"rank": 57, "short": "ICAR-NIHSAD", "name": "ICAR-National Institute of High Security Animal Diseases", "parent": "ICAR", "city": "Bhopal", "state": "Madhya Pradesh", "website": "https://www.nihsad.nic.in/", "evidence": "https://icar.org.in/en/institutes", "people_page": "", "focus": "Animal virology; BSL-3", "access_note": ""}, {"rank": 58, "short": "ICAR-NIVEDI", "name": "ICAR-National Institute of Veterinary Epidemiology and Disease Informatics", "parent": "ICAR", "city": "Bengaluru", "state": "Karnataka", "website": "https://www.nivedi.res.in/", "evidence": "https://icar.org.in/en/institutes", "people_page": "", "focus": "Veterinary epidemiology", "access_note": ""}, {"rank": 59, "short": "ICAR-CIFT", "name": "ICAR-Central Institute of Fisheries Technology", "parent": "ICAR", "city": "Kochi", "state": "Kerala", "website": "https://www.cift.res.in/", "evidence": "https://icar.org.in/en/institutes", "people_page": "", "focus": "Fish processing; microbiology; food tech", "access_note": ""}, {"rank": 60, "short": "ICAR-CMFRI", "name": "ICAR-Central Marine Fisheries Research Institute", "parent": "ICAR", "city": "Kochi", "state": "Kerala", "website": "https://www.cmfri.org.in/", "evidence": "https://icar.org.in/en/institutes", "people_page": "", "focus": "Marine biology; mariculture", "access_note": ""}, {"rank": 61, "short": "DAE-BARC", "name": "Bhabha Atomic Research Centre", "parent": "DAE", "city": "Mumbai", "state": "Maharashtra", "website": "https://www.barc.gov.in/", "evidence": "homepage fetched directly", "people_page": "https://www.barc.gov.in/leaders/index.html", "focus": "Nuclear science; radiation biology; biosciences", "access_note": "No public scientist directory found on homepage; leadership page only"}, {"rank": 62, "short": "DAE-IGCAR", "name": "Indira Gandhi Centre for Atomic Research", "parent": "DAE", "city": "Kalpakkam", "state": "Tamil Nadu", "website": "https://www.igcar.gov.in/", "evidence": "homepage fetched directly", "people_page": "", "focus": "Nuclear engineering; materials", "access_note": "No people page linked from homepage"}, {"rank": 63, "short": "DAE-TIFR", "name": "Tata Institute of Fundamental Research", "parent": "DAE", "city": "Mumbai", "state": "Maharashtra", "website": "https://www.tifr.res.in/", "evidence": "https://dae.gov.in/aided-institutions-and-other-organizations-of-dae/", "people_page": "", "focus": "Biological sciences; chemistry; physics", "access_note": ""}, {"rank": 64, "short": "DAE-NCBS", "name": "National Centre for Biological Sciences (TIFR)", "parent": "DAE", "city": "Bengaluru", "state": "Karnataka", "website": "https://www.ncbs.res.in/", "evidence": "homepage fetched directly", "people_page": "", "focus": "Biology; neuroscience; ecology", "access_note": "Homepage served an 'Access Denied' bot-protection page to our fetcher on 2026-12-12; do NOT bypass, request permission or use permitted sources"}, {"rank": 65, "short": "DAE-TMC", "name": "Tata Memorial Centre", "parent": "DAE", "city": "Mumbai", "state": "Maharashtra", "website": "https://tmc.gov.in/", "evidence": "https://dae.gov.in/aided-institutions-and-other-organizations-of-dae/", "people_page": "", "focus": "Cancer research; clinical oncology", "access_note": ""}, {"rank": 66, "short": "DAE-SINP", "name": "Saha Institute of Nuclear Physics", "parent": "DAE", "city": "Kolkata", "state": "West Bengal", "website": "https://www.saha.ac.in/web/", "evidence": "https://dae.gov.in/aided-institutions-and-other-organizations-of-dae/", "people_page": "", "focus": "Biophysical sciences; structural biology", "access_note": ""}, {"rank": 67, "short": "DAE-NISER", "name": "National Institute of Science Education and Research", "parent": "DAE", "city": "Bhubaneswar", "state": "Odisha", "website": "https://www.niser.ac.in/", "evidence": "https://dae.gov.in/aided-institutions-and-other-organizations-of-dae/", "people_page": "", "focus": "Biological sciences; chemistry", "access_note": ""}, {"rank": 68, "short": "DAE-HBNI", "name": "Homi Bhabha National Institute", "parent": "DAE", "city": "Mumbai", "state": "Maharashtra", "website": "http://www.hbni.ac.in/", "evidence": "https://dae.gov.in/aided-institutions-and-other-organizations-of-dae/", "people_page": "", "focus": "PhD-granting for DAE units", "access_note": ""}, {"rank": 69, "short": "IISc", "name": "Indian Institute of Science", "parent": "Ministry of Education", "city": "Bengaluru", "state": "Karnataka", "website": "https://www.iisc.ac.in/", "evidence": "homepage fetched directly", "people_page": "https://www.iisc.ac.in/faculty-students-and-staff/", "focus": "Biological sciences; bioengineering; chemistry", "access_note": ""}, {"rank": 70, "short": "IIT-D", "name": "Indian Institute of Technology Delhi", "parent": "Ministry of Education", "city": "New Delhi", "state": "Delhi", "website": "https://home.iitd.ac.in/", "evidence": "https://indiascienceandtechnology.gov.in/covid-19-vaccine/institutes-labs-involved-vaccine-development", "people_page": "", "focus": "Biotechnology/biosciences & bioengineering; chemical engineering", "access_note": ""}, {"rank": 71, "short": "IIT-B", "name": "Indian Institute of Technology Bombay", "parent": "Ministry of Education", "city": "Mumbai", "state": "Maharashtra", "website": "https://www.iitb.ac.in/", "evidence": "homepage fetched directly", "people_page": "", "focus": "Biotechnology/biosciences & bioengineering; chemical engineering", "access_note": ""}, {"rank": 72, "short": "IIT-M", "name": "Indian Institute of Technology Madras", "parent": "Ministry of Education", "city": "Chennai", "state": "Tamil Nadu", "website": "https://www.iitm.ac.in/", "evidence": "homepage fetched directly", "people_page": "https://www.iitm.ac.in/faculty-staff", "focus": "Biotechnology/biosciences & bioengineering; chemical engineering", "access_note": ""}, {"rank": 73, "short": "IIT-KGP", "name": "Indian Institute of Technology Kharagpur", "parent": "Ministry of Education", "city": "Kharagpur", "state": "West Bengal", "website": "http://www.iitkgp.ac.in/", "evidence": "https://indiascienceandtechnology.gov.in/covid-19-vaccine/institutes-labs-involved-vaccine-development", "people_page": "", "focus": "Biotechnology/biosciences & bioengineering; chemical engineering", "access_note": ""}, {"rank": 74, "short": "IIT-K", "name": "Indian Institute of Technology Kanpur", "parent": "Ministry of Education", "city": "Kanpur", "state": "Uttar Pradesh", "website": "http://www.iitk.ac.in/", "evidence": "https://indiascienceandtechnology.gov.in/covid-19-vaccine/institutes-labs-involved-vaccine-development", "people_page": "", "focus": "Biotechnology/biosciences & bioengineering; chemical engineering", "access_note": ""}, {"rank": 75, "short": "IIT-R", "name": "Indian Institute of Technology Roorkee", "parent": "Ministry of Education", "city": "Roorkee", "state": "Uttarakhand", "website": "https://www.iitr.ac.in/", "evidence": "https://indiascienceandtechnology.gov.in/covid-19-vaccine/institutes-labs-involved-vaccine-development", "people_page": "", "focus": "Biotechnology/biosciences & bioengineering; chemical engineering", "access_note": ""}, {"rank": 76, "short": "IIT-G", "name": "Indian Institute of Technology Guwahati", "parent": "Ministry of Education", "city": "Guwahati", "state": "Assam", "website": "https://www.iitg.ac.in/", "evidence": "homepage fetched directly", "people_page": "https://www.iitg.ac.in/iitg_faculty_all.php", "focus": "Biotechnology/biosciences & bioengineering; chemical engineering", "access_note": ""}, {"rank": 77, "short": "IIT-H", "name": "Indian Institute of Technology Hyderabad", "parent": "Ministry of Education", "city": "Hyderabad", "state": "Telangana", "website": "https://www.iith.ac.in/", "evidence": "https://indiascienceandtechnology.gov.in/covid-19-vaccine/institutes-labs-involved-vaccine-development", "people_page": "", "focus": "Biotechnology/biosciences & bioengineering; chemical engineering", "access_note": ""}, {"rank": 78, "short": "IIT-I", "name": "Indian Institute of Technology Indore", "parent": "Ministry of Education", "city": "Indore", "state": "Madhya Pradesh", "website": "http://www.iiti.ac.in/", "evidence": "https://indiascienceandtechnology.gov.in/covid-19-vaccine/institutes-labs-involved-vaccine-development", "people_page": "", "focus": "Biotechnology/biosciences & bioengineering; chemical engineering", "access_note": ""}, {"rank": 79, "short": "IISER-P", "name": "Indian Institute of Science Education and Research Pune", "parent": "Ministry of Education", "city": "Pune", "state": "Maharashtra", "website": "https://www.iiserpune.ac.in/", "evidence": "official domain confirmed from search results (homepage robots.txt unreachable to our fetcher)", "people_page": "https://iiserpune.ac.in/research/department/biology/people", "focus": "Biological sciences; chemistry", "access_note": "Domain confirmed via search results showing department people pages"}, {"rank": 80, "short": "IISER-K", "name": "Indian Institute of Science Education and Research Kolkata", "parent": "Ministry of Education", "city": "Kolkata", "state": "West Bengal", "website": "https://www.iiserkol.ac.in/", "evidence": "homepage fetched directly", "people_page": "https://www.iiserkol.ac.in/web/people/faculty", "focus": "Biological sciences; chemistry", "access_note": ""}, {"rank": 81, "short": "IISER-M", "name": "Indian Institute of Science Education and Research Mohali", "parent": "Ministry of Education", "city": "Mohali", "state": "Punjab", "website": "https://www.iisermohali.ac.in/", "evidence": "homepage fetched directly", "people_page": "", "focus": "Biological sciences; chemistry", "access_note": ""}, {"rank": 82, "short": "IISER-B", "name": "Indian Institute of Science Education and Research Bhopal", "parent": "Ministry of Education", "city": "Bhopal", "state": "Madhya Pradesh", "website": "https://www.iiserb.ac.in/", "evidence": "homepage fetched directly", "people_page": "", "focus": "Biological sciences; chemistry", "access_note": "No faculty directory link on homepage"}, {"rank": 83, "short": "IISER-TVM", "name": "Indian Institute of Science Education and Research Thiruvananthapuram", "parent": "Ministry of Education", "city": "Thiruvananthapuram", "state": "Kerala", "website": "https://www.iisertvm.ac.in/", "evidence": "homepage fetched directly", "people_page": "https://www.iisertvm.ac.in/faculty/biology", "focus": "Biological sciences; chemistry", "access_note": ""}, {"rank": 84, "short": "IISER-T", "name": "Indian Institute of Science Education and Research Tirupati", "parent": "Ministry of Education", "city": "Tirupati", "state": "Andhra Pradesh", "website": "https://www.iisertirupati.ac.in/", "evidence": "homepage fetched directly", "people_page": "", "focus": "Biological sciences; chemistry", "access_note": "JS-heavy homepage; may need Playwright"}, {"rank": 85, "short": "IISER-BPR", "name": "Indian Institute of Science Education and Research Berhampur", "parent": "Ministry of Education", "city": "Berhampur", "state": "Odisha", "website": "https://www.iiserbpr.ac.in/", "evidence": "homepage fetched directly", "people_page": "https://www.iiserbpr.ac.in/people/faculty", "focus": "Biological sciences; chemistry", "access_note": ""}, {"rank": 86, "short": "DST-JNCASR", "name": "Jawaharlal Nehru Centre for Advanced Scientific Research", "parent": "DST", "city": "Bengaluru", "state": "Karnataka", "website": "https://www.jncasr.ac.in/", "evidence": "homepage fetched directly", "people_page": "https://www.jncasr.ac.in/about/people", "focus": "Molecular biology & genetics; chemistry; materials", "access_note": ""}, {"rank": 87, "short": "DST-IACS", "name": "Indian Association for the Cultivation of Science", "parent": "DST", "city": "Kolkata", "state": "West Bengal", "website": "https://iacs.res.in/", "evidence": "homepage fetched directly", "people_page": "https://iacs.res.in/maincontroller.php?navid=18&subnavid=120", "focus": "Biological chemistry; chemistry", "access_note": ""}, {"rank": 88, "short": "DST-BOSE", "name": "Bose Institute", "parent": "DST", "city": "Kolkata", "state": "West Bengal", "website": "https://jcbose.ac.in/", "evidence": "official domain confirmed from search results (homepage robots.txt unreachable to our fetcher)", "people_page": "", "focus": "Molecular medicine; microbiology; plant biology", "access_note": "robots.txt could not be read by our fetcher on 2026-12-12; crawler will skip until robots.txt is readable"}, {"rank": 89, "short": "DST-ARI", "name": "Agharkar Research Institute", "parent": "DST", "city": "Pune", "state": "Maharashtra", "website": "https://www.aripune.org/", "evidence": "https://dst.gov.in/autonomousstinstitutions/agharkar-research-institute-pune", "people_page": "", "focus": "Microbiology; bioenergy; animal sciences", "access_note": ""}, {"rank": 90, "short": "DST-SCTIMST", "name": "Sree Chitra Tirunal Institute for Medical Sciences and Technology", "parent": "DST", "city": "Thiruvananthapuram", "state": "Kerala", "website": "https://www.sctimst.ac.in/", "evidence": "homepage fetched directly", "people_page": "", "focus": "Biomedical engineering; medical devices", "access_note": ""}, {"rank": 91, "short": "CU-JNU", "name": "Jawaharlal Nehru University", "parent": "Ministry of Education (UGC)", "city": "New Delhi", "state": "Delhi", "website": "https://www.jnu.ac.in/", "evidence": "homepage fetched directly", "people_page": "https://www.jnu.ac.in/faculty-details2", "focus": "Life sciences; biotechnology; molecular medicine", "access_note": ""}, {"rank": 92, "short": "CU-UOH", "name": "University of Hyderabad", "parent": "Ministry of Education (UGC)", "city": "Hyderabad", "state": "Telangana", "website": "https://uohyd.ac.in/", "evidence": "homepage fetched directly", "people_page": "https://uohyd.ac.in/contact/faculty-contacts", "focus": "Life sciences; biochemistry; biotechnology", "access_note": ""}, {"rank": 93, "short": "CU-BHU", "name": "Banaras Hindu University", "parent": "Ministry of Education (UGC)", "city": "Varanasi", "state": "Uttar Pradesh", "website": "https://www.bhu.ac.in/", "evidence": "homepage fetched directly", "people_page": "", "focus": "Biotechnology; medical sciences; agriculture", "access_note": "No faculty directory link on homepage; department sites to be discovered"}, {"rank": 94, "short": "CU-DU", "name": "University of Delhi", "parent": "Ministry of Education (UGC)", "city": "New Delhi", "state": "Delhi", "website": "https://www.du.ac.in/", "evidence": "homepage fetched directly", "people_page": "", "focus": "Biochemistry; genetics; microbiology; plant molecular biology", "access_note": ""}, {"rank": 95, "short": "CU-PU", "name": "Pondicherry University", "parent": "Ministry of Education (UGC)", "city": "Puducherry", "state": "Puducherry", "website": "https://www.pondiuni.edu.in/", "evidence": "homepage fetched directly", "people_page": "", "focus": "Biotechnology; microbiology; bioinformatics", "access_note": ""}, {"rank": 96, "short": "ICGEB-ND", "name": "International Centre for Genetic Engineering and Biotechnology, New Delhi", "parent": "International organisation (DBT host)", "city": "New Delhi", "state": "Delhi", "website": "https://www.icgeb.org/", "evidence": "https://indiascienceandtechnology.gov.in/covid-19-vaccine/institutes-labs-involved-vaccine-development", "people_page": "", "focus": "Molecular biology; vaccines; malaria", "access_note": "Global ICGEB site; New Delhi component pages to be discovered"}, {"rank": 97, "short": "AIIMS-ND", "name": "All India Institute of Medical Sciences, New Delhi", "parent": "MoHFW", "city": "New Delhi", "state": "Delhi", "website": "https://www.aiims.edu/en.html", "evidence": "https://indiascienceandtechnology.gov.in/covid-19-vaccine/institutes-labs-involved-vaccine-development", "people_page": "", "focus": "Medical research; biochemistry; microbiology", "access_note": ""}, {"rank": 98, "short": "PII", "name": "Pasteur Institute of India", "parent": "MoHFW", "city": "Coonoor", "state": "Tamil Nadu", "website": "https://pasteurinstituteindia.com/", "evidence": "https://indiascienceandtechnology.gov.in/covid-19-vaccine/institutes-labs-involved-vaccine-development", "people_page": "", "focus": "Vaccine production and research", "access_note": ""}, {"rank": 99, "short": "HAFFKINE", "name": "Haffkine Institute for Training, Research and Testing", "parent": "Government of Maharashtra", "city": "Mumbai", "state": "Maharashtra", "website": "http://www.haffkineinstitute.org/index.htm", "evidence": "https://indiascienceandtechnology.gov.in/covid-19-vaccine/institutes-labs-involved-vaccine-development", "people_page": "", "focus": "Microbiology; vaccines; testing", "access_note": ""}, {"rank": 100, "short": "NIPER-SAS", "name": "National Institute of Pharmaceutical Education and Research, S.A.S. Nagar", "parent": "Department of Pharmaceuticals", "city": "S.A.S. Nagar (Mohali)", "state": "Punjab", "website": "https://www.niper.gov.in/", "evidence": "homepage fetched directly", "people_page": "", "focus": "Pharmaceutical sciences; biotechnology (pharma)", "access_note": ""}]</script>
+<script>{
+const rows=JSON.parse(document.getElementById('data').textContent);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const link=u=>u&&u.startsWith('http')?`<a href="${esc(u)}">${esc(u.replace(/^https?:\/\//,'').slice(0,40))}</a>`:esc(u);
+const g=document.getElementById('g'),f=document.getElementById('f'),tb=document.querySelector('#t tbody'),cnt=document.getElementById('cnt');
+[...new Set(rows.map(r=>r.parent))].forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=p;g.appendChild(o)});
+function draw(){const q=f.value.toLowerCase(),pg=g.value;const vis=rows.filter(r=>(!pg||r.parent===pg)&&(!q||[r.name,r.short,r.city,r.state,r.focus].join(' ').toLowerCase().includes(q)));
+tb.innerHTML=vis.map(r=>`<tr><td>${r.rank}</td><td><b>${esc(r.short)}</b><br>${esc(r.name)}</td><td>${esc(r.parent)}</td><td>${esc(r.city)}, ${esc(r.state)}</td><td>${esc(r.focus)}</td><td>${link(r.website)}</td><td>${link(r.evidence)}</td><td>${esc(r.access_note)}</td></tr>`).join('');
+cnt.textContent=`Showing ${vis.length} of ${rows.length}`;}
+f.addEventListener('input',draw);g.addEventListener('change',draw);draw();
+}</script>
+</body></html>
