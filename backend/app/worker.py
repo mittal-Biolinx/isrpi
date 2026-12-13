@@ -46,6 +46,13 @@ def run_one(db) -> bool:
     job = db.scalar(select(Job).where(Job.status == "queued").order_by(Job.id).limit(1))
     if not job:
         return False
+    if job.kind == "crawl" and job.payload.get("run_id"):
+        r = db.get(CrawlRun, job.payload["run_id"])
+        if r and r.status in ("cancelled", "cancel_requested"):
+            r.status = "cancelled"
+            job.status, job.finished_at = "cancelled", now()
+            db.commit()
+            return True
     job.status, job.started_at, job.attempts = "running", now(), job.attempts + 1
     db.commit()
     try:

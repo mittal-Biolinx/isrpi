@@ -165,3 +165,33 @@ def test_institution_registry_and_crawl_registration(client):
     q = client.post(f"/api/crawl/targets/{det['crawl_targets'][0]['id']}/run", headers=h).json()
     assert q["status"] == "queued"
     assert len(client.get("/api/sources", headers=h).json()) >= 15
+
+
+def test_run_queued_once_and_cancel(client):
+    h = admin(client)
+    tid = client.get("/api/crawl/targets", headers=h).json()[0]["id"]
+    r1 = client.post(f"/api/crawl/targets/{tid}/run", headers=h).json()
+    r2 = client.post(f"/api/crawl/targets/{tid}/run", headers=h).json()
+    assert r2["run_id"] == r1["run_id"] and r2.get("already")
+    assert client.post(f"/api/crawl/runs/{r1['run_id']}/cancel", headers=h).json()["status"] == "cancelled"
+    r3 = client.post(f"/api/crawl/targets/{tid}/run", headers=h).json()
+    assert r3["run_id"] != r1["run_id"] and not r3.get("already")
+
+
+def test_worker_skips_cancelled_run(db):
+    from app.models import CrawlRun, CrawlTarget, Institution, Job
+    from app.worker import run_one
+    inst = Institution(name="Cancel Test Institute", short_name="CTI", category="Other")
+    db.add(inst)
+    db.flush()
+    t = CrawlTarget(institution_id=inst.id, start_url="https://example.invalid/")
+    db.add(t)
+    db.flush()
+    run = CrawlRun(target_id=t.id, status="cancelled")
+    db.add(run)
+    db.flush()
+    job = Job(kind="crawl", payload={"target_id": t.id, "run_id": run.id})
+    db.add(job)
+    db.commit()
+    assert run_one(db) is True
+    assert db.get(Job, job.id).status == "cancelled" and db.get(CrawlRun, run.id).status == "cancelled"

@@ -22,7 +22,8 @@ export default function Crawler() {
       <ErrorBox error={err} />{msg && <p className="text-sm mb-2">{msg}</p>}
       <section className="mb-8"><h2 className="font-bold mb-2">Recent runs</h2>
         <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>Run</th><th>Institution</th><th>Status</th><th>Started</th><th>Pages fetched / unchanged / blocked / failed</th><th>Profiles seen</th><th>New / updated people</th><th>Duplicates</th></tr></thead>
-          <tbody>{runs.map((r) => <tr key={r.id}><td><Link className="lnk" href={`/crawler/runs/${r.id}`}>#{r.id}</Link></td><td>{r.institution}</td><td>{r.status}{r.error && <div className="text-xs text-accent">{r.error}</div>}</td><td>{fmtDate(r.started_at)}</td>
+          <tbody>{runs.map((r) => <tr key={r.id}><td><Link className="lnk" href={`/crawler/runs/${r.id}`}>#{r.id}</Link></td><td>{r.institution}</td><td>{r.status === "cancel_requested" ? "stopping…" : r.status}{r.error && <div className="text-xs text-accent">{r.error}</div>}
+              {can && (r.status === "queued" || r.status === "running") && <button className="btn text-xs mt-1 block" onClick={async () => { try { await api(`/crawl/runs/${r.id}/cancel`, { method: "POST" }); setMsg(`Run #${r.id} ${r.status === "queued" ? "cancelled" : "will stop after the current page"}.`); } catch (e: any) { setErr(e.message); } load(); }}>Cancel</button>}</td><td>{fmtDate(r.started_at)}</td>
             <td className="tabular-nums">{r.pages_fetched} / {r.pages_unchanged} / {r.pages_blocked} / {r.pages_failed}</td><td>{r.profiles_found}</td><td>{r.researchers_created} / {r.researchers_updated}</td><td>{r.duplicates_flagged}</td></tr>)}</tbody></table>
           {runs.length === 0 && <p className="text-neutral-600 py-3">No runs yet.</p>}</div></section>
       <section><h2 className="font-bold mb-2">Registered websites ({targets.length})</h2>
@@ -32,7 +33,7 @@ export default function Crawler() {
             <td className="break-all text-xs">{t.start_url}{t.seed_urls?.length > 0 && <div className="text-neutral-500">+ {t.seed_urls.join(", ")}</div>}</td>
             <td>{can ? <select className="input text-sm" value={t.schedule} onChange={async (e) => { await api(`/crawl/targets/${t.id}`, { method: "PATCH", json: { schedule: e.target.value } }); load(); }}>{["manual", "daily", "weekly", "monthly"].map((s) => <option key={s}>{s}</option>)}</select> : t.schedule}<div className="text-xs">{t.active ? "active" : "paused"}</div></td>
             <td className="text-xs">{t.max_pages} pages, depth {t.max_depth}</td><td className="text-xs">{fmtDate(t.last_run_at)} / {fmtDate(t.next_run_at)}</td>
-            <td>{can && <div className="flex gap-1"><button className="btn" onClick={async () => { const r = await api(`/crawl/targets/${t.id}/run`, { method: "POST" }); setMsg(`Run #${r.run_id} queued for ${t.institution}.`); load(); }}>Run</button>
+            <td>{can && <div className="flex gap-1"><button className="btn" onClick={async () => { const r = await api(`/crawl/targets/${t.id}/run`, { method: "POST" }); setMsg(r.already ? `${t.institution} already has run #${r.run_id} ${r.status}; not queued again.` : `Run #${r.run_id} queued for ${t.institution}.`); load(); }}>Run</button>
               <button className="btn" onClick={async () => { await api(`/crawl/targets/${t.id}`, { method: "PATCH", json: { active: !t.active } }); load(); }}>{t.active ? "Pause" : "Resume"}</button></div>}</td></tr>)}</tbody></table></div></section>
     </div>
   );

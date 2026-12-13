@@ -2,7 +2,7 @@
 
 Date: 13 December 2026. Everything below was actually run; nothing is projected.
 
-## 1. Automated tests: 53 passed, 0 failed (on SQLite and on PostgreSQL)
+## 1. Automated tests: 55 passed, 0 failed (on SQLite and on PostgreSQL)
 
 `cd backend && python -m pytest -q tests/` → `40 passed`
 

@@ -73,6 +73,9 @@ def queue_run(tid: int, db: Session = Depends(get_db), user: User = Depends(requ
     t = db.get(CrawlTarget, tid)
     if not t:
         raise HTTPException(404)
+    pending = db.scalar(select(CrawlRun).where(CrawlRun.target_id == tid, CrawlRun.status.in_(["queued", "running"])))
+    if pending:  # never queue the same website twice
+        return {"run_id": pending.id, "status": pending.status, "already": True}
     run = CrawlRun(target_id=tid, status="queued")
     db.add(run)
     db.flush()
@@ -80,6 +83,25 @@ def queue_run(tid: int, db: Session = Depends(get_db), user: User = Depends(requ
     audit(db, user, "crawl.queue", "crawl_target", tid, run_id=run.id)
     db.commit()
     return {"run_id": run.id, "status": "queued"}
+
+
+@router.post("/crawl/runs/{rid}/cancel")
+def cancel_run(rid: int, db: Session = Depends(get_db), user: User = Depends(require("crawl"))):
+    r = db.get(CrawlRun, rid)
+    if not r:
+        raise HTTPException(404)
+    if r.status == "queued":
+        r.status, r.finished_at = "cancelled", datetime.now(timezone.utc)
+        for j in db.scalars(select(Job).where(Job.kind == "crawl", Job.status == "queued")):
+            if (j.payload or {}).get("run_id") == rid:
+                j.status = "cancelled"
+    elif r.status == "running":
+        r.status = "cancel_requested"  # the crawler stops after the current page and keeps what it found
+    else:
+        raise HTTPException(409, f"run is already {r.status}")
+    audit(db, user, "crawl.cancel", "crawl_run", rid)
+    db.commit()
+    return {"run_id": rid, "status": r.status}
 
 
 @router.get("/crawl/runs")

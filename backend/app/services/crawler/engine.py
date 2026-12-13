@@ -113,6 +113,10 @@ def run_crawl(db: Session, target_id: int, fetcher: Fetcher | None = None, llm_c
     units_before = len(inst.units)
     try:
         while frontier and run.pages_fetched + run.pages_unchanged < target.max_pages:
+            # a person can cancel a running crawl from the Crawler screen; stop at the next page
+            if db.scalar(select(CrawlRun.status).where(CrawlRun.id == run.id)) == "cancel_requested":
+                report["cancelled"] = True
+                break
             negscore, depth, _, url = heapq.heappop(frontier)
             if url in visited:
                 continue
@@ -225,7 +229,7 @@ def run_crawl(db: Session, target_id: int, fetcher: Fetcher | None = None, llm_c
                     if sc > 0.9:
                         push(ln.url, sc - depth * 0.3, depth + 1)
             db.commit()
-        run.status = "done"
+        run.status = "cancelled" if report.get("cancelled") else "done"
     except Exception as e:  # record failure, keep partial results
         log.exception("crawl failed")
         db.rollback()
