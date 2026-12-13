@@ -142,3 +142,25 @@ def test_new_columns_added_to_existing_database(tmp_path):
     assert "official_phone" not in {x["name"] for x in inspect(eng).get_columns("researchers")}
     init_db(eng)
     assert "official_phone" in {x["name"] for x in inspect(eng).get_columns("researchers")}
+
+
+def test_link_priorities_and_non_people_pages():
+    from app.services.crawler.discovery import NOT_PEOPLE_RE, score_link
+    assert score_link("55", "https://x.res.in/phd-awarded?page=55") < 0  # deep pagination
+    assert score_link("Our Clients", "https://x.res.in/business/our-clients") < 0
+    assert score_link("Our Team", "https://x.res.in/our-team") > 0
+    for u in ("/business/our-clients", "/staffclub/About_Club", "/job-notifications/?category=regular"):
+        assert NOT_PEOPLE_RE.search(u)
+    assert not NOT_PEOPLE_RE.search("/our-team") and not NOT_PEOPLE_RE.search("/SCIENTIFIC_STAFF")
+
+
+def test_company_table_is_not_people_and_offsite_profile_links_ignored():
+    html = """<html><body><table><tr><th>S.No</th><th>Name of the Client</th><th>Technology</th></tr>
+    <tr><td>1</td><td>Hello Fixture Pvt Ltd</td><td>Process A</td></tr>
+    <tr><td>2</td><td>Sample Aqua Private Limited</td><td>Process B</td></tr>
+    <tr><td>3</td><td>Example Solutions LLP</td><td>Process C</td></tr></table>
+    <div><h3>Dr.(Ms.) Asha Fixture</h3><p>Chief Scientist</p><a href="www.linkedin.com/in/asha">LinkedIn</a></div>
+    </body></html>"""  # fictional
+    people = {c.name: c for c in extract_people(html, "https://fsri.res.in/x", "directory")}
+    assert set(people) == {"Asha Fixture"}
+    assert people["Asha Fixture"].profile_url is None

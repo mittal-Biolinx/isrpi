@@ -286,7 +286,7 @@ class CrawlTarget(TS, Base):
     start_url: Mapped[str] = mapped_column(String(1000))
     seed_urls: Mapped[list] = mapped_column(JSON, default=list)  # optional known directory pages
     schedule: Mapped[str] = mapped_column(String(20), default="monthly")  # manual|daily|weekly|monthly
-    max_pages: Mapped[int] = mapped_column(Integer, default=200)
+    max_pages: Mapped[int] = mapped_column(Integer, default=500)
     max_depth: Mapped[int] = mapped_column(Integer, default=4)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     use_browser: Mapped[bool] = mapped_column(Boolean, default=False)  # Playwright, where permitted

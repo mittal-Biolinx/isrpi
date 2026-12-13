@@ -7,10 +7,11 @@ from __future__ import annotations
 
 import re
 from dataclasses import asdict, dataclass, field
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup, NavigableString, Tag
 
+from ..crawler.discovery import registrable
 from ..text import (DESIGNATION_HINT, find_phones, ORCID_RE, clean_name, extract_qualifications, find_emails, normalise_designation,
                     orcid_checksum_ok)
 
@@ -24,7 +25,7 @@ NAME_STOP = {
     "associate", "assistant", "senior", "junior", "principal", "chief", "emeritus", "visiting", "adjunct",
     "interests", "area", "areas", "publications", "biotechnology", "medical", "academic", "academics",
 }
-HONORIFIC_NAME_RE = re.compile(r"\b(?:Dr|Prof|Professor|Mr|Ms|Mrs|Shri|Smt)\.?\s+((?:[A-Z][A-Za-z'\-]*\.?\s*){1,5})")
+HONORIFIC_NAME_RE = re.compile(r"\b(?:Dr|Prof|Professor|Mr|Ms|Mrs|Shri|Smt)\.?(?:\s*\((?:Mrs?|Ms|Smt|Shri|Kum)\.?\))?\s+((?:[A-Z][A-Za-z'\-]*\.?\s*){1,5})")
 INTEREST_LABEL_RE = re.compile(
     r"(research\s+(?:interests?|areas?|focus|topics?)|areas?\s+of\s+(?:research|interest|specialisation|specialization|expertise)|"
     r"speciali[sz]ation|expertise|research\s+summary)\s*[:\-–]?\s*", re.I)
@@ -143,10 +144,16 @@ def _ids(block: Tag, text: str, base_url: str) -> tuple[str | None, str | None]:
 
 def _profile_link(block: Tag, name: str, base_url: str) -> str | None:
     best = None
+    site = registrable(urlsplit(base_url).netloc)
     for a in block.find_all("a", href=True):
-        href = a["href"]
+        href = a["href"].strip()
         if href.startswith(("mailto:", "tel:", "#", "javascript:")) or "scholar.google" in href or "orcid.org" in href:
             continue
+        if re.match(r"^(www\.)?[a-z0-9\-]+\.(com|in|org|net)/", href, re.I):
+            href = "https://" + href  # "www.linkedin.com/..." written without a scheme
+        full = urljoin(base_url, href)
+        if registrable(urlsplit(full).netloc) != site:
+            continue  # LinkedIn, ResearchGate etc. are not the official profile
         t = _text(a).lower()
         last = name.split()[-1].lower() if name else ""
         if (last and last in t) or re.search(r"profile|more|details|read more|view|biodata|cv|home ?page", t):
@@ -170,6 +177,7 @@ def _name_nodes(soup: BeautifulSoup) -> list[tuple[Tag, str, str]]:
             raw = txt
         else:
             continue
+        raw = re.sub(r"^(Dr|Prof)\.?\s*\((?:Mrs?|Ms|Smt|Shri|Kum)\.?\)\s*", r"\1. ", raw, flags=re.I)  # "Dr.(Ms.) Name"
         raw = re.split(r"\s[,|–\-]\s|,|\(|\|", raw)[0]
         name, hon = clean_name(raw)
         if not looks_like_name(name):
@@ -207,6 +215,8 @@ def _block_for(el: Tag, name: str, all_names: set[str]) -> Tag:
 # ---------------------------------------------------------------- tables
 _COL_SUP = re.compile(r"supervisor|guide|mentor|advis|affiliation|research group|group leader|\bpi\b|faculty in charge", re.I)
 _COL_NAME = re.compile(r"\bname\b", re.I)
+_COL_NOT_PERSON = re.compile(r"client|company|firm|organi[sz]ation|party|licensee|industry|agency|institut|technolog|"
+                             r"project|product|course|programme|program|event|title|scheme|vendor|item", re.I)
 _COL_DESIG = re.compile(r"designation|position|status|category|post\b|title of post", re.I)
 _COL_TOPIC = re.compile(r"topic|thesis|research (?:area|title|interest)|project", re.I)
 _COL_DEPT = re.compile(r"department|division|school|centre|unit|lab", re.I)
@@ -223,7 +233,7 @@ def _table_columns(header: list[str]) -> dict[str, int]:
     for i, h in enumerate(header):
         if _COL_SUP.search(h):
             cols.setdefault("supervisor", i)
-        elif _COL_NAME.search(h):
+        elif _COL_NAME.search(h) and not _COL_NOT_PERSON.search(h):
             cols.setdefault("name", i)
         elif _COL_EMAIL.search(h):
             cols.setdefault("email", i)

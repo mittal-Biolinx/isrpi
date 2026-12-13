@@ -101,8 +101,9 @@ database, and the database is empty until the crawler has visited the institute 
    note such as "bot protection page" or "robots.txt could not be read". Those are paused on
    purpose: ISRIP never gets around a website's protection.
 3. Pick an institute and click **Run**. Start with 3 to 5 institutes, not all 100.
-4. The crawler waits at least 5 seconds between pages on each website, so one institute can take
-   10 to 20 minutes. Leave your Mac awake. The "Recent runs" table refreshes by itself.
+4. The crawler waits at least 5 seconds between pages on each website and reads up to 500 pages
+   per institute (it needs each person's own profile page to find their e-mail and phone), so one
+   institute can take up to about 45 minutes. Leave your Mac awake. The "Recent runs" table refreshes by itself.
 5. Click a run number (for example `#1`) to see its report: pages read, pages blocked and why,
    new researchers found, and anything sent for human review.
 6. Then go to **Researcher directory** and try a search.

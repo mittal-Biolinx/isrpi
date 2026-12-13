@@ -14,19 +14,19 @@ from sqlalchemy.orm import Session
 
 from ...config import settings
 from ...models import (Affiliation, CrawlPage, CrawlRun, CrawlTarget, Evidence, Institution, ReviewItem)
-from ..text import is_non_research
+from ..text import clean_name, is_non_research
 from ..classify import classify_researcher, load_matchers
 from ..extraction.heuristic import extract_people, looks_like_name
 from ..extraction.llm import extract_with_llm
 from ..extraction.pdf import pdf_to_pseudo_html, pdf_to_text
 from ..identity import ingest_candidate
-from .discovery import classify_page, extract_links, parse_sitemap, registrable
+from .discovery import NOT_PEOPLE_RE, classify_page, extract_links, parse_sitemap, registrable
 from .fetcher import Fetcher
 
 log = logging.getLogger(__name__)
 EXTRACT_TYPES = {"directory", "profile", "phd_list", "historical"}
 # Bump when extraction rules change so unchanged pages are read again with the new rules.
-EXTRACTOR_VERSION = 3
+EXTRACTOR_VERSION = 4
 
 SCHEDULE_DAYS = {"daily": 1, "weekly": 7, "monthly": 30}
 
@@ -179,7 +179,10 @@ def run_crawl(db: Session, target_id: int, fetcher: Fetcher | None = None, llm_c
             report["page_types"][ptype] = report["page_types"].get(ptype, 0) + 1
 
             stale = page.extractor_version != EXTRACTOR_VERSION
-            if (not unchanged or stale) and (pc.page_type in EXTRACT_TYPES or (is_pdf and pc.page_type != "other")):
+            not_people = bool(NOT_PEOPLE_RE.search(urlsplit(url).path + "?" + (urlsplit(url).query or "") + " " + (pc.signals.get("title") or "")))
+            if not_people and len(report.setdefault("skipped_not_people", [])) < 50:
+                report["skipped_not_people"].append(url)
+            if (not unchanged or stale) and not not_people and (pc.page_type in EXTRACT_TYPES or (is_pdf and pc.page_type != "other")):
                 page.extractor_version = EXTRACTOR_VERSION
                 before_ids = {a.researcher_id for a in db.scalars(
                     select(Affiliation).join(Evidence, Affiliation.evidence_id == Evidence.id).where(Evidence.page_id == page.id))}
@@ -222,8 +225,8 @@ def run_crawl(db: Session, target_id: int, fetcher: Fetcher | None = None, llm_c
                     if ln.url in visited:
                         continue
                     sc = ln.score
-                    if pc.page_type in ("directory", "phd_list") and looks_like_name(re.sub(r"^(Dr|Prof)\.?\s+", "", ln.anchor)):
-                        sc += 6  # profile pages linked from a directory
+                    if pc.page_type in ("directory", "phd_list", "historical") and looks_like_name(clean_name(ln.anchor)[0]):
+                        sc += 12  # profile pages linked from a directory: usually where e-mail and phone are
                     if depth == 0 and sc >= 0:
                         sc += 0.5
                     if sc > 0.9:

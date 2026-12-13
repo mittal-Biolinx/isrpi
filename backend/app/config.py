@@ -36,7 +36,7 @@ class Settings:
     # Politeness floor: never less than 5 s between requests to one host, whatever the env says.
     crawl_delay_seconds: float = field(default_factory=lambda: max(5.0, float(os.getenv("ISRIP_CRAWL_DELAY", "5"))))
     crawl_timeout_seconds: float = field(default_factory=lambda: float(os.getenv("ISRIP_CRAWL_TIMEOUT", "30")))
-    crawl_max_pages_default: int = field(default_factory=lambda: int(os.getenv("ISRIP_CRAWL_MAX_PAGES", "200")))
+    crawl_max_pages_default: int = field(default_factory=lambda: int(os.getenv("ISRIP_CRAWL_MAX_PAGES", "500")))
     crawl_max_bytes: int = field(default_factory=lambda: int(os.getenv("ISRIP_CRAWL_MAX_BYTES", str(8 * 1024 * 1024))))
     snapshot_dir: str = field(default_factory=lambda: os.getenv("ISRIP_SNAPSHOT_DIR", "./snapshots"))
     # AI extraction (optional). Without a key the heuristic extractor is used.

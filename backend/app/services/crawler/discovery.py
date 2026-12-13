@@ -28,8 +28,15 @@ NEGATIVE_TERMS = {
     "rti": -6, "login": -10, "logout": -10, "signin": -10, "register": -6, "careers": -4, "notice": -3,
     "circular": -4, "hindi": -2, "sitemap": 0, "feedback": -5, "contact": -1, "press": -4, "annual report": -1,
     "calendar": -5, "holiday": -6, "canteen": -6, "purchase": -6, "procurement": -6, "e-office": -8, "webmail": -10,
+    "client": -8, "clients": -8, "customer": -8, "customers": -8, "licensee": -8, "licensees": -8, "mou": -6,
+    "mous": -6, "business": -4, "club": -8, "staffclub": -8, "job": -6, "jobs": -6, "notification": -5,
+    "notifications": -5, "awarded": -3, "sports": -6, "swachh": -6, "tour": -5,
 }
-HISTORICAL_TERMS = ["former", "retired", "alumni", "emeriti", "past members", "superannuated", "deceased", "obituary"]
+HISTORICAL_TERMS = ["former", "retired", "alumni", "emeriti", "past members", "superannuated", "deceased", "obituary",
+                    "awarded", "passed out"]
+# Pages that list companies, jobs, clubs, news etc.: never read as people even if they contain names.
+NOT_PEOPLE_RE = re.compile(r"client|customer|licens|\bmous?\b|tender|recruit|vacanc|job|notification|club|news|event|"
+                           r"gallery|press|circular|purchase|procurement|award(?!ed)", re.I)
 SKIP_EXT = re.compile(r"\.(jpg|jpeg|png|gif|svg|webp|ico|css|js|zip|rar|gz|mp4|mp3|avi|mov|doc|docx|xls|xlsx|ppt|pptx|exe|apk|dmg)(\?|$)", re.I)
 
 
@@ -73,6 +80,10 @@ def score_link(anchor: str, url: str) -> float:
         s += _score_text(anchor, tbl) * 1.0 + _score_text(path, tbl) * 0.6
     if url.lower().endswith(".pdf"):
         s += 1 if _score_text(anchor + " " + path, PEOPLE_TERMS) > 0 else -4
+    # deep pagination (?page=40) eats the page budget: allow the first few pages only
+    m = re.search(r"[?&](?:page|pg|p|start|offset)=(\d+)", url, re.I)
+    if m and int(m.group(1)) > 2:
+        s -= min(8.0, 1.0 + int(m.group(1)) * 0.5)
     return s
 
 

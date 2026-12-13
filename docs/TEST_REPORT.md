@@ -2,7 +2,7 @@
 
 Date: 13 December 2026. Everything below was actually run; nothing is projected.
 
-## 1. Automated tests: 55 passed, 0 failed (on SQLite and on PostgreSQL)
+## 1. Automated tests: 57 passed, 0 failed (on SQLite and on PostgreSQL)
 
 `cd backend && python -m pytest -q tests/` → `40 passed`
 
@@ -91,6 +91,16 @@ e-mails on Indian government/academic domains are kept (free-mail still dropped)
 recognised; office/landline numbers stored exactly as published (e.g. "241422", no area code added), mobile,
 fax and residence numbers never collected; both shown in the directory, profile and all exports. Pages are
 re-read automatically when extraction rules change. Tests added with fictional pages modelled on that layout.
+
+**Second batch (owner export, 922 records, 13 Dec): only ~60 had e-mails.** Analysis of the export:
+173 "researchers" came from CSMCRI's *Our Clients* page (a table of companies licensing technology: wrong),
+19 from IICT's staff-club page, many from 55 paginated CSMCRI "PhD awarded" pages, and IICT's staff lists
+(which publish no e-mail at all; names link to "#"). CSMCRI's faculty list links every name to a profile
+page that does carry the e-mail, but the 200-page budget ran out before those were reached. CCMB, where
+profiles were reached, had e-mails for 44 of 97. Fixes: profile links from staff lists get top priority;
+pages about clients, jobs, clubs, news, tenders etc. are never read as people; deep pagination is
+deprioritised and "PhD awarded" lists are treated as historical; tables only read person-name columns;
+LinkedIn and other off-site links are no longer stored as the profile; budget raised to 500 pages.
 
 **Still to do:** a spot check of 30 random researchers against their source pages (name, designation,
 department, email), and review of the 22 duplicate pairs. Accuracy will be recorded here.

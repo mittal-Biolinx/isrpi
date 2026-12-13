@@ -19,6 +19,7 @@ def strip_accents(s: str) -> str:
 def clean_name(raw: str) -> tuple[str, str]:
     """Return (display_name, honorific) with qualifications removed."""
     s = re.sub(r"\s+", " ", raw or "").strip(" ,;:-|")
+    s = re.sub(r"^(Dr|Prof)\.?\s*\((?:Mrs?|Ms|Smt|Shri|Kum)\.?\)\s*", r"\1. ", s, flags=re.I)  # "Dr.(Ms.) Name"
     m = _HON_RE.match(s)
     hon = m.group(0).strip() if m else ""
     s = s[m.end():] if m else s
