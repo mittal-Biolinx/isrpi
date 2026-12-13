@@ -114,3 +114,20 @@ def test_orcid_match_links_records_across_institutions(db):
     r2, s2, _ = ingest_candidate(db, i2, PersonCandidate(name="Anil Kumar Sharma", orcid="0000-0002-1825-0097", designation="Professor"), ev)
     assert s1 == "created" and s2 == "updated" and r1.id == r2.id
     assert {a.institution_id for a in r1.affiliations} == {i1.id, i2.id}
+
+
+def test_never_run_targets_are_not_auto_scheduled(db):
+    from datetime import datetime, timedelta, timezone
+    from app.models import CrawlTarget, Institution
+    from app.worker import schedule_due
+    inst = Institution(name="Sched Test Institute", short_name="STI", category="Other")
+    db.add(inst)
+    db.flush()
+    t = CrawlTarget(institution_id=inst.id, start_url="https://example.invalid/", schedule="monthly")
+    db.add(t)
+    db.commit()
+    assert schedule_due(db) == 0  # never run: waits for a person
+    t.last_run_at = datetime.now(timezone.utc) - timedelta(days=31)
+    t.next_run_at = datetime.now(timezone.utc) - timedelta(days=1)
+    db.commit()
+    assert schedule_due(db) == 1  # after the first run, the schedule applies

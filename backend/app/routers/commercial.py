@@ -144,4 +144,4 @@ def summary(db: Session = Depends(get_db), user: User = Depends(require("commerc
         for c in {x["category"] for x in l.relevance}:
             cats[c] = cats.get(c, 0) + 1
     return {"by_status": by_status, "by_category": sorted(cats.items(), key=lambda x: -x[1]),
-            "zoho_crm": {"status": "not connected", "plan": "docs/blueprint/09-zoho-integration.md"}}
+            "zoho_crm": {"status": "not connected", "plan": "docs/ZOHO_INTEGRATION.md"}}

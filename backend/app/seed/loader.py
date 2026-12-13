@@ -5,6 +5,7 @@ Run: ``python -m app.seed.loader`` (idempotent).
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -20,7 +21,7 @@ from ..services.crawler.discovery import registrable
 from .commercial import MAPPINGS, PRODUCT_CATEGORIES, TERRITORIES
 from .taxonomy import TAXONOMY, slugify
 
-SEED_DIR = Path(__file__).resolve().parents[3] / "data" / "seed"
+SEED_DIR = Path(os.getenv("ISRIP_SEED_DIR") or Path(__file__).resolve().parents[3] / "data" / "seed")
 
 AGENCY_MINISTRY = {
     "CSIR": "Ministry of Science and Technology (DSIR)", "ICMR": "Ministry of Health and Family Welfare (DHR)",

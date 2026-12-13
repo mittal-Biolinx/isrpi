@@ -28,7 +28,9 @@ def now():
 def schedule_due(db) -> int:
     n = 0
     for t in db.scalars(select(CrawlTarget).where(CrawlTarget.active.is_(True), CrawlTarget.schedule != "manual")):
-        due = t.next_run_at is None and t.last_run_at is None or (t.next_run_at and t.next_run_at.replace(tzinfo=t.next_run_at.tzinfo or timezone.utc) <= now())
+        # A website is never crawled until a person starts its first run; after that the schedule applies.
+        due = t.last_run_at is not None and t.next_run_at is not None and \
+            t.next_run_at.replace(tzinfo=t.next_run_at.tzinfo or timezone.utc) <= now()
         pending = db.scalar(select(CrawlRun).where(CrawlRun.target_id == t.id, CrawlRun.status.in_(["queued", "running"])))
         if due and not pending:
             run = CrawlRun(target_id=t.id, status="queued")

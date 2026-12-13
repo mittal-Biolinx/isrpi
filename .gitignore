@@ -7,3 +7,4 @@ snapshots/
 node_modules/
 .next/
 frontend/out/
+.ccrtest/
