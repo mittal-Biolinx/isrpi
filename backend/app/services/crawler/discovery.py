@@ -133,7 +133,12 @@ def classify_page(html: str, url: str) -> PageClass:
     text = soup.get_text(" ", strip=True)
     low_head = (title + " " + h + " " + urlsplit(url).path).lower()
     designations = len(DESIGNATION_HINT.findall(text))
-    honorifics = len(re.findall(r"\b(Dr\.|Prof\.|Professor)\s+[A-Z]", text))
+    # Count distinct people, not mentions: a profile page repeats its one name in the
+    # title, heading and contact box, which must not make it look like a staff list.
+    hon_names = {" ".join(m.group(2).replace(".", " ").lower().split()[:2])
+                 for m in re.finditer(r"\b(Dr\.?|Prof\.?|Professor)\s*(?:\((?:Ms|Mrs|Mr|Smt|Shri)\.?\)\s*)?"
+                                      r"([A-Z][\w.]*(?:\s+[A-Z][\w.]*){0,3})", text)}
+    honorifics = len(hon_names)
     emails = len(find_emails(text))
     interests = bool(re.search(r"research (interests?|areas?|focus)|area of (research|specialisation|specialization|expertise)", text, re.I))
     phd = bool(re.search(r"(ph\.?\s?d\.?|research|doctoral) (scholars?|students?)|\bJRF\b|\bSRF\b", low_head + " " + text[:3000], re.I))

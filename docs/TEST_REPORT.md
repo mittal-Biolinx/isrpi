@@ -2,7 +2,7 @@
 
 Date: 13 December 2026. Everything below was actually run; nothing is projected.
 
-## 1. Automated tests: 57 passed, 0 failed (on SQLite and on PostgreSQL)
+## 1. Automated tests: 59 passed, 0 failed (on SQLite and on PostgreSQL)
 
 `cd backend && python -m pytest -q tests/` → `40 passed`
 
@@ -107,3 +107,10 @@ department, email), and review of the 22 duplicate pairs. Accuracy will be recor
 
 Earlier manual checks (12 December 2026, by fetching homepages) already found that NCBS serves a
 bot-protection page and Bose Institute's robots.txt could not be read. Both are paused in the seed data.
+
+## 5. Bug found by the owner on 13 Dec: CSMCRI scientists' e-mail and phone not captured
+
+- **What the owner saw:** CSMCRI scientists were listed, but without the e-mail and office phone that each scientist's own page shows (e.g. https://www.csmcri.res.in/node/3111).
+- **Cause (checked on the real pages):** a scientist's page repeats the name four times (page title, heading, "Contact Details" box). The page classifier counted each repeat as a separate person, so the page looked like a staff list of four and the contact box was never read as one person's details.
+- **Fix:** the classifier now counts distinct people, not mentions. The extractor version was raised to 5 so pages already downloaded are read again on the next run.
+- **Verified:** a test built from the real structure of the CSMCRI team page and two profile pages (publications removed) now gives `smaiti@csmcri.res.in` / `6950 / 2567760` and `veeragurunathan@csmcri.res.in` / `241422`, one record per scientist. The same test failed before the fix.

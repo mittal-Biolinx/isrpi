@@ -26,7 +26,7 @@ from .fetcher import Fetcher
 log = logging.getLogger(__name__)
 EXTRACT_TYPES = {"directory", "profile", "phd_list", "historical"}
 # Bump when extraction rules change so unchanged pages are read again with the new rules.
-EXTRACTOR_VERSION = 4
+EXTRACTOR_VERSION = 5
 
 SCHEDULE_DAYS = {"daily": 1, "weekly": 7, "monthly": 30}
 
