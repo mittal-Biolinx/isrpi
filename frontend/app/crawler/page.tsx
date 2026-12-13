@@ -10,6 +10,18 @@ export default function Crawler() {
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
   const [q, setQ] = useState("");
+  const [imp, setImp] = useState<any>(null);
+  const [busy, setBusy] = useState(false);
+  const upload = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setBusy(true); setErr(""); const out: any[] = [];
+    for (const f of Array.from(files)) {
+      const fd = new FormData(); fd.append("file", f);
+      try { out.push(await api("/institutions/import", { method: "POST", body: fd })); }
+      catch (e: any) { out.push({ file: f.name, ok: false, error: e.message }); }
+    }
+    setImp(out); setBusy(false); load();
+  };
   const user = getUser();
   const can = user?.permissions.includes("crawl");
   const load = () => { api("/crawl/targets").then(setTargets).catch((e) => setErr(e.message)); api("/crawl/runs?limit=30").then(setRuns).catch(() => {}); };
@@ -20,6 +32,16 @@ export default function Crawler() {
       <h1 className="page">Crawler management</h1>
       <p className="sub">Registered websites, schedules and runs. The crawler obeys robots.txt, waits between requests, and never bypasses logins, CAPTCHAs or bot protection.</p>
       <ErrorBox error={err} />{msg && <p className="text-sm mb-2">{msg}</p>}
+      {can && <section className="mb-8"><h2 className="font-bold mb-2">Import institution list</h2>
+        <p className="text-sm mb-2">Upload the filled-in Excel batches (ISRIP_batch_###.xlsx). Each link in the yellow column becomes a starting page for that institution. Nothing starts crawling until you press Run.</p>
+        <input type="file" accept=".xlsx" multiple disabled={busy} onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
+        {busy && <p className="text-sm mt-2">Importing…</p>}
+        {imp && imp.map((r: any, i: number) => <div key={i} className="text-sm mt-2 border rounded p-2">
+          <b>{r.file}</b>: {r.ok === false ? <span className="text-accent">{r.error}</span> :
+            <>{r.rows_with_links} of {r.rows_read} rows had links; {r.institutions_created} new institutions, {r.institutions_matched} already in the app; {r.pages_added} researcher pages added ({r.pages_already_known} were already known).</>}
+          {r.problems?.length > 0 && <ul className="list-disc ml-5 text-xs mt-1">{r.problems.slice(0, 30).map((p: string, j: number) => <li key={j}>{p}</li>)}{r.problems.length > 30 && <li>…and {r.problems.length - 30} more</li>}</ul>}
+        </div>)}
+      </section>}
       <section className="mb-8"><h2 className="font-bold mb-2">Recent runs</h2>
         <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>Run</th><th>Institution</th><th>Status</th><th>Started</th><th>Pages fetched / unchanged / blocked / failed</th><th>Profiles seen</th><th>New / updated people</th><th>Duplicates</th></tr></thead>
           <tbody>{runs.map((r) => <tr key={r.id}><td><Link className="lnk" href={`/crawler/runs/${r.id}`}>#{r.id}</Link></td><td>{r.institution}</td><td>{r.status === "cancel_requested" ? "stopping…" : r.status}{r.error && <div className="text-xs text-accent">{r.error}</div>}

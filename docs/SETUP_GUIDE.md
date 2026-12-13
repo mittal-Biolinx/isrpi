@@ -175,3 +175,13 @@ instance with 8 GB memory in the Mumbai region (about US$44 a month; see the cos
 blueprint). You also need a web address (for example research.biolinx.net) and an HTTPS
 certificate. This part needs someone comfortable with servers for about half a day; the
 blueprint's deployment section lists the exact steps for them.
+
+## Adding more institutions from the Excel list
+
+1. Open a batch file from the `data/institution_batches` folder, for example `ISRIP_batch_001.xlsx`. Batch 1 holds the most research-active national labs. The "How to fill" tab explains each step.
+2. For each institution, open its website (column H), find the page that lists its scientists or faculty, and paste that page's link into the yellow column M. If an institution has several such pages, put each link on its own line in the same cell. If you can't find a page, leave the cell empty.
+3. Save the file.
+4. In the app, go to **Crawler**, then **Import institution list**, and choose the file. You can choose several files at once. The app shows how many pages it added, and lists any links it could not use.
+5. The new institutions appear under **Registered websites**. Press **Run** on each one you want collected. Nothing runs by itself.
+
+You can upload the same file again after adding more links. Links that are already in the app are not added twice.

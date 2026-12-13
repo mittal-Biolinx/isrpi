@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy import func, select
@@ -53,6 +53,22 @@ def add_target(body: TargetIn, db: Session = Depends(get_db), user: User = Depen
     audit(db, user, "crawl.target.add", "crawl_target", body.start_url)
     db.commit()
     return S.crawl_target(t)
+
+
+@router.post("/institutions/import")
+async def import_institutions(file: UploadFile = File(...), db: Session = Depends(get_db),
+                              user: User = Depends(require("crawl"))):
+    """Upload a filled-in institution list (.xlsx). Adds researcher pages as crawl starting points; starts nothing."""
+    from ..services.institution_import import import_workbook
+    data = await file.read()
+    if len(data) > 20 * 1024 * 1024:
+        raise HTTPException(413, "File is larger than 20 MB")
+    rep = import_workbook(db, data, file.filename or "")
+    if not rep["ok"]:
+        raise HTTPException(422, rep["error"])
+    audit(db, user, "institutions.import", "file", file.filename or "", **{k: v for k, v in rep.items() if k != "problems"})
+    db.commit()
+    return rep
 
 
 @router.patch("/crawl/targets/{tid}")
