@@ -120,6 +120,17 @@ default; you can change this on the same screen). Nothing is crawled until you s
   (http://localhost:3000 means "this computer"). To let your team use it, it needs a server; see
   "Moving to a server" below.
 
+## Getting an update (your data is kept)
+
+1. Wait until no crawl shows *running* or *queued*.
+2. In Terminal: `cd ~/Documents/isrpi-main` then `docker compose down` (without `-v`, so your data stays).
+3. In Finder, rename the folder `isrpi-main` in Documents to `isrpi-old`.
+4. Download the ZIP again from GitHub (Code → Download ZIP), unzip it, and move the new `isrpi-main` folder into Documents.
+5. In Terminal: `cp ~/Documents/isrpi-old/.env ~/Documents/isrpi-main/.env` (copies your passwords across).
+6. Then: `cd ~/Documents/isrpi-main` and `docker compose up -d --build`.
+
+When everything works you can delete `isrpi-old`.
+
 ## Adding people
 
 Go to **Administration**, fill in email, name, role and a password, and click **Add user**.
