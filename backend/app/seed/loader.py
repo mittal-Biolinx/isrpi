@@ -135,7 +135,19 @@ def seed_all(db: Session):
 
 
 if __name__ == "__main__":
-    init_db()
-    with SessionLocal() as s:
-        seed_all(s)
-        print("seeded")
+    import sys
+    try:
+        init_db()
+        with SessionLocal() as s:
+            seed_all(s)
+    except Exception as e:  # make the first-start failure readable for non-developers
+        print("\nISRIP COULD NOT START.", file=sys.stderr)
+        msg = str(e).lower()
+        if "password authentication failed" in msg:
+            print("The database password does not match. If you changed POSTGRES_PASSWORD in .env after the first start,\n"
+                  "run:  docker compose down -v   then:  docker compose up -d --build", file=sys.stderr)
+        elif "could not translate host" in msg or "connection refused" in msg:
+            print("The database is not reachable yet. Run:  docker compose up -d   again in a minute.", file=sys.stderr)
+        print(f"Technical detail: {type(e).__name__}: {e}\n", file=sys.stderr)
+        raise SystemExit(1)
+    print("seeded")

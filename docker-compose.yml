@@ -19,20 +19,21 @@ services:
     restart: unless-stopped
     env_file: [.env]
     environment:
-      ISRIP_DATABASE_URL: postgresql+psycopg://isrip:${POSTGRES_PASSWORD:-isrip-local-only}@db:5432/isrip
+      ISRIP_DB_HOST: db   # password is read from POSTGRES_PASSWORD in .env; any characters allowed
     volumes: [snapshots:/snapshots]
     depends_on: { db: { condition: service_healthy } }
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
       interval: 5s
       retries: 30
+      start_period: 120s
 
   worker:
     build: { context: ., dockerfile: backend/Dockerfile }
     restart: unless-stopped
     env_file: [.env]
     environment:
-      ISRIP_DATABASE_URL: postgresql+psycopg://isrip:${POSTGRES_PASSWORD:-isrip-local-only}@db:5432/isrip
+      ISRIP_DB_HOST: db   # password is read from POSTGRES_PASSWORD in .env; any characters allowed
     volumes: [snapshots:/snapshots]
     command: ["python", "-m", "app.worker"]
     depends_on: { api: { condition: service_healthy } }  # api creates the tables first

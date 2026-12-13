@@ -61,7 +61,11 @@ US$10 million in annual revenue.
    - `ISRIP_ADMIN_EMAIL=` your login email for ISRIP (any email you like).
    - `ISRIP_ADMIN_PASSWORD=` a password of at least 10 characters. This is how you will log in.
    - `ISRIP_SECRET_KEY=` type a long random jumble of letters and numbers (30 or more).
-   - `POSTGRES_PASSWORD=` another random jumble.
+   - `POSTGRES_PASSWORD=` another random jumble of letters and numbers.
+
+   **Use only letters and numbers** in these values (no spaces, and no symbols such as
+   `# @ / : % $`). In this file a `#` starts a note and `$` has a special meaning, so symbols can
+   silently change your password. Make passwords strong by making them long instead.
    - `ISRIP_USER_AGENT=` replace `https://example.org/isrip-bot` with a page on biolinx.net (or
      your company website) that explains the research directory. Websites see this name when
      ISRIP visits them, so they know who is crawling and how to reach you.
@@ -138,6 +142,11 @@ charged by Anthropic per page read; see the cost section of the blueprint. You c
 
 - **"Cannot connect to the Docker daemon"**: Docker Desktop is not open. Open it, wait for the
   whale to settle, try again.
+- **"container isrpi-main-api-1 is unhealthy" or "dependency failed to start"**: see what went
+  wrong with `docker compose logs api --tail 30`. The last lines say why in plain words. The usual
+  cause is a symbol in a password in `.env`. Fix it (letters and numbers only), then run
+  `docker compose down -v` and `docker compose up -d --build`. The `down -v` is needed because the
+  database remembers the password from its very first start.
 - **"port is already allocated" / "address already in use"**: something else uses port 3000.
   Quit other development programs, or restart the Mac, then try again.
 - **The page says "Login failed"**: check the email and password in your `.env` file. They are

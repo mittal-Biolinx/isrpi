@@ -25,13 +25,18 @@ ROLES = {
 }
 
 
+def _pw_bytes(pw: str) -> bytes:
+    # bcrypt only uses the first 72 bytes and newer versions raise an error beyond that.
+    return pw.encode()[:72]
+
+
 def hash_password(pw: str) -> str:
-    return bcrypt.hashpw(pw.encode(), bcrypt.gensalt()).decode()
+    return bcrypt.hashpw(_pw_bytes(pw), bcrypt.gensalt()).decode()
 
 
 def verify_password(pw: str, h: str) -> bool:
     try:
-        return bcrypt.checkpw(pw.encode(), h.encode())
+        return bcrypt.checkpw(_pw_bytes(pw), h.encode())
     except ValueError:
         return False
 

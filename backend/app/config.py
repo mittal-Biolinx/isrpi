@@ -1,6 +1,21 @@
 """Runtime configuration, read from environment variables (see .env.example)."""
 import os
 from dataclasses import dataclass, field
+from urllib.parse import quote
+
+
+def _database_url() -> str:
+    """ISRIP_DATABASE_URL wins. Otherwise, inside Docker, build the Postgres URL from parts so that
+    passwords containing symbols such as @ # / : % work (they are URL-escaped here)."""
+    if os.getenv("ISRIP_DATABASE_URL"):
+        return os.environ["ISRIP_DATABASE_URL"]
+    host = os.getenv("ISRIP_DB_HOST")
+    if host:
+        user = os.getenv("POSTGRES_USER", "isrip")
+        pw = os.getenv("POSTGRES_PASSWORD") or "isrip-local-only"
+        name = os.getenv("POSTGRES_DB", "isrip")
+        return f"postgresql+psycopg://{quote(user, safe='')}:{quote(pw, safe='')}@{host}:5432/{quote(name, safe='')}"
+    return "sqlite:///./isrip.db"
 
 
 def _bool(name: str, default: bool) -> bool:
@@ -10,7 +25,7 @@ def _bool(name: str, default: bool) -> bool:
 
 @dataclass
 class Settings:
-    database_url: str = field(default_factory=lambda: os.getenv("ISRIP_DATABASE_URL", "sqlite:///./isrip.db"))
+    database_url: str = field(default_factory=_database_url)
     secret_key: str = field(default_factory=lambda: os.getenv("ISRIP_SECRET_KEY", "dev-only-change-me"))
     token_minutes: int = field(default_factory=lambda: int(os.getenv("ISRIP_TOKEN_MINUTES", "480")))
     cors_origins: list[str] = field(default_factory=lambda: os.getenv(
