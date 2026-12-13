@@ -2,9 +2,9 @@
 
 Date: 13 December 2026. Everything below was actually run; nothing is projected.
 
-## 1. Automated tests: 39 passed, 0 failed
+## 1. Automated tests: 40 passed, 0 failed
 
-`cd backend && python -m pytest -q tests/` → `39 passed in 31.6s`
+`cd backend && python -m pytest -q tests/` → `40 passed`
 
 The crawl and extraction tests run against a **fictional** institute website served locally by the
 test suite (`backend/tests/fixtures/site/`, clearly labelled). The people in it do not exist. This
@@ -33,19 +33,34 @@ lets every rule be tested without touching real websites.
 2. On first start the worker queued crawls for all 100 institutes on its own. Fixed: a website is never crawled until a person starts its first run; the schedule applies after that. Regression test added.
 3. `ISRIP_CRAWL_DELAY` could be set below 5 s. Fixed: 5 s floor enforced.
 
-## 4. Live crawl of real institutes: NOT YET RUN
+## 4. Live crawl of real institutes: first results (13 December 2026, run on the owner's Mac)
 
-The build environment can only reach a short allow-list of hosts (package registries, GitHub), so it
-cannot reach Indian institute websites. When a crawl of CSIR-CDRI was queued there, the crawler
-correctly refused to proceed: robots.txt could not be read, so the run was recorded as *blocked*
-("robots.txt disallows or robots.txt unreadable") and nothing was fetched. That confirms the
-fail-closed rule, but it is not a real-world test.
+Read from the Crawler management screen (photo). Runs #5 (BRIC-NCCS) and #6 (BRIC-CDFD) were still running.
 
-**Next step:** run the pilot crawl from your Mac (`docs/SETUP_GUIDE.md`, step 6) on 3 to 5
-institutes, then 20 to 30. This section will be replaced with the actual numbers from those runs:
-pages fetched / blocked / failed per institute, researchers found, review items, duplicates, and a
-manual accuracy check of 50 random records against the source pages.
+| Run | Institute | Pages fetched / unchanged / blocked / failed | Profile sightings | New / updated* | Duplicate pairs flagged |
+|---|---|---|---|---|---|
+| #1 | CSIR-National Chemical Laboratory | 0 / 0 / 1 / 0 | 0 | 0 / 0 | 0 |
+| #2 | CSIR-Central Salt and Marine Chemicals Research Institute | 104 / 0 / 0 / 0 | 326 | 186 / 140 | 19 |
+| #3 | ICMR-National Institute of Nutrition | 0 / 0 / 0 / 1 | 0 | 0 / 0 | 0 |
+| #4 | ICMR-National Institute of Translational Virology and AIDS Research | 36 / 0 / 0 / 0 | 82 | 35 / 47 | 3 |
 
-Earlier manual checks (12 December 2026, by fetching homepages) already found: NCBS serves a
-bot-protection page, Bose Institute's robots.txt could not be read. Both are paused in the seed data
-and will not be crawled.
+\* **Counting bug found:** on a first run nobody can be "updated". The 140 and 47 were people seen a second
+time in the same run (once on a staff list, again on their own profile page). The real number of
+researchers is the "new" figure (186 and 35). Fixed: runs now count each person once. Regression
+test added.
+
+**NCL blocked:** robots.txt could not be read. An independent fetch on 13 Dec also could not read
+`ncl-india.org/robots.txt`. Under the rules, an unreadable robots.txt means "do not crawl", so this
+is correct. Added: one retry before giving up, and the run report now says exactly why
+(timeout, server error, or refused).
+
+**NIN failed:** the homepage fetch failed on the Mac. An independent fetch on 13 Dec loaded the homepage
+and found a "Scientists' Profile" page (`nin.res.in/scientistprofiles.html`). Likely a slow or dropped
+connection. Added: one retry on dropped or timed-out connections, a 30 s timeout (was 20 s), and the
+scientist page as a direct starting point for NIN.
+
+**Still to do:** a spot check of 30 random researchers against their source pages (name, designation,
+department, email), and review of the 22 duplicate pairs. Accuracy will be recorded here.
+
+Earlier manual checks (12 December 2026, by fetching homepages) already found that NCBS serves a
+bot-protection page and Bose Institute's robots.txt could not be read. Both are paused in the seed data.

@@ -52,6 +52,10 @@ class _Robots:
     allow_all: bool = False
     deny_all: bool = False
     delay: float | None = None
+    reason: str = ""
+
+
+RETRYABLE = (httpx.TimeoutException, httpx.ConnectError, httpx.RemoteProtocolError, httpx.ReadError)
 
 
 @dataclass
@@ -83,21 +87,25 @@ class Fetcher:
         if origin in self._robots:
             return self._robots[origin]
         rp = urllib.robotparser.RobotFileParser()
-        try:
-            self._throttle(origin)
-            r = self.client.get(origin + "/robots.txt")
-            if r.status_code in (401, 403):
-                rb = _Robots(None, deny_all=True)
-            elif r.status_code >= 500:
-                rb = _Robots(None, deny_all=True)
-            elif r.status_code >= 400:
-                rb = _Robots(None, allow_all=True)
-            else:
-                rp.parse(r.text.splitlines())
-                delay = rp.crawl_delay(self.user_agent)
-                rb = _Robots(rp, delay=float(delay) if delay else None)
-        except httpx.HTTPError:
-            rb = _Robots(None, deny_all=True)
+        rb = None
+        for attempt in range(2):  # one polite retry for slow or flaky servers, then fail closed
+            try:
+                self._throttle(origin)
+                r = self.client.get(origin + "/robots.txt")
+                if r.status_code in (401, 403):
+                    rb = _Robots(None, deny_all=True, reason=f"robots.txt returned HTTP {r.status_code} (access refused)")
+                elif r.status_code >= 500:
+                    rb = _Robots(None, deny_all=True, reason=f"robots.txt returned server error HTTP {r.status_code}")
+                    continue
+                elif r.status_code >= 400:
+                    rb = _Robots(None, allow_all=True)
+                else:
+                    rp.parse(r.text.splitlines())
+                    delay = rp.crawl_delay(self.user_agent)
+                    rb = _Robots(rp, delay=float(delay) if delay else None)
+                break
+            except httpx.HTTPError as e:
+                rb = _Robots(None, deny_all=True, reason=f"robots.txt could not be read ({type(e).__name__})")
         self._robots[origin] = rb
         return rb
 
@@ -131,14 +139,26 @@ class Fetcher:
         res = FetchResult(url=url)
         if not self.allowed(url):
             res.robots_allowed = False
-            res.blocked_reason = "robots.txt disallows or robots.txt unreadable"
+            rb = self.robots_for(url)
+            res.blocked_reason = rb.reason or "robots.txt disallows this page"
             return res
         headers = {}
         if etag:
             headers["If-None-Match"] = etag
         if last_modified:
             headers["If-Modified-Since"] = last_modified
-        self._throttle(self._origin(url))
+        for attempt in range(2):  # retry once on a dropped or timed-out connection
+            self._throttle(self._origin(url))
+            res = self._get(url, headers, res)
+            if not (res.error and res.error.split(":")[0] in {c.__name__ for c in RETRYABLE} | {"ReadTimeout", "ConnectTimeout", "PoolTimeout", "WriteTimeout"}):
+                break
+            if attempt == 0:
+                res = FetchResult(url=url)
+        if res.error or res.not_modified or res.body is None:
+            return res
+        return self._classify(res)
+
+    def _get(self, url: str, headers: dict, res: "FetchResult") -> "FetchResult":
         try:
             with self.client.stream("GET", url, headers=headers) as r:
                 res.status = r.status_code
@@ -164,8 +184,10 @@ class Fetcher:
                     except LookupError:
                         res.text = res.body.decode("utf-8", errors="replace")
         except httpx.HTTPError as e:
-            res.error = f"{type(e).__name__}: {e}"
-            return res
+            res.error = f"{type(e).__name__}: {e}" if str(e) else type(e).__name__
+        return res
+
+    def _classify(self, res: "FetchResult") -> "FetchResult":
         res.content_hash = hashlib.sha256(res.body).hexdigest()
         if res.status in (401, 403, 429, 503):
             res.blocked_reason = f"HTTP {res.status}"

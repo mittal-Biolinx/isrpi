@@ -82,7 +82,10 @@ def load_institutions(db: Session, path: Path | None = None, register_targets: b
         inst.is_pilot, inst.pilot_rank = True, r["rank"]
         inst.access_note = r.get("access_note", "")
         db.flush()
-        if register_targets and not db.scalar(select(CrawlTarget).where(CrawlTarget.institution_id == inst.id)):
+        existing = db.scalar(select(CrawlTarget).where(CrawlTarget.institution_id == inst.id))
+        if existing and r.get("people_page") and not existing.seed_urls:
+            existing.seed_urls = [r["people_page"]]  # newly verified people page: add without touching settings
+        if register_targets and not existing:
             db.add(CrawlTarget(institution_id=inst.id, start_url=r["website"],
                                seed_urls=[r["people_page"]] if r.get("people_page") else [],
                                schedule="monthly", max_pages=settings.crawl_max_pages_default,

@@ -103,6 +103,9 @@ def run_crawl(db: Session, target_id: int, fetcher: Fetcher | None = None, llm_c
         log.info("sitemap discovery failed: %s", e)
 
     visited: set[str] = set()
+    # Count people, not sightings: one person on a list page and a profile page is one researcher.
+    created_ids: set[int] = set()
+    updated_ids: set[int] = set()
     units_before = len(inst.units)
     try:
         while frontier and run.pages_fetched + run.pages_unchanged < target.max_pages:
@@ -189,11 +192,12 @@ def run_crawl(db: Session, target_id: int, fetcher: Fetcher | None = None, llm_c
                     run.profiles_found += 1
                     run.duplicates_flagged += dups
                     if status == "created":
-                        run.researchers_created += 1
+                        created_ids.add(r.id)
                         if len(report["new_researchers"]) < 200:
                             report["new_researchers"].append({"id": r.id, "name": r.full_name, "url": url})
-                    else:
-                        run.researchers_updated += 1
+                    elif r.id not in created_ids:
+                        updated_ids.add(r.id)  # existed before this run
+                    run.researchers_created, run.researchers_updated = len(created_ids), len(updated_ids)
                     classify_researcher(db, r, matchers, evidence_id=ev.id)
                 for rid in before_ids - seen_now:
                     db.add(ReviewItem(entity="researcher", entity_id=rid, reason="not_seen_on_source",

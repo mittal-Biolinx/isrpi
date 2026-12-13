@@ -21,7 +21,7 @@ export default function Crawler() {
       <p className="sub">Registered websites, schedules and runs. The crawler obeys robots.txt, waits between requests, and never bypasses logins, CAPTCHAs or bot protection.</p>
       <ErrorBox error={err} />{msg && <p className="text-sm mb-2">{msg}</p>}
       <section className="mb-8"><h2 className="font-bold mb-2">Recent runs</h2>
-        <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>Run</th><th>Institution</th><th>Status</th><th>Started</th><th>Pages fetched / unchanged / blocked / failed</th><th>Profiles</th><th>New / updated</th><th>Duplicates</th></tr></thead>
+        <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>Run</th><th>Institution</th><th>Status</th><th>Started</th><th>Pages fetched / unchanged / blocked / failed</th><th>Profiles seen</th><th>New / updated people</th><th>Duplicates</th></tr></thead>
           <tbody>{runs.map((r) => <tr key={r.id}><td><Link className="lnk" href={`/crawler/runs/${r.id}`}>#{r.id}</Link></td><td>{r.institution}</td><td>{r.status}{r.error && <div className="text-xs text-accent">{r.error}</div>}</td><td>{fmtDate(r.started_at)}</td>
             <td className="tabular-nums">{r.pages_fetched} / {r.pages_unchanged} / {r.pages_blocked} / {r.pages_failed}</td><td>{r.profiles_found}</td><td>{r.researchers_created} / {r.researchers_updated}</td><td>{r.duplicates_flagged}</td></tr>)}</tbody></table>
           {runs.length === 0 && <p className="text-neutral-600 py-3">No runs yet.</p>}</div></section>

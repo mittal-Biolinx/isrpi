@@ -63,7 +63,7 @@ I = "ICMR"; cat = "Medical research institute"
 add("ICMR-NIV", "ICMR-National Institute of Virology", I, cat, "Pune", "Maharashtra", "https://niv.icmr.org.in/", SRC["icmr"], "Virology; vaccine research; diagnostics", "Vaccine/virology flagship")
 add("ICMR-NIRT", "ICMR-National Institute for Research in Tuberculosis", I, cat, "Chennai", "Tamil Nadu", "https://www.nirt.res.in/", SRC["icmr"], "Tuberculosis; microbiology; clinical research", "Infectious disease")
 add("ICMR-NIE", "ICMR-National Institute of Epidemiology", I, cat, "Chennai", "Tamil Nadu", "https://nie.gov.in/", SRC["icmr"], "Epidemiology; public health", "Public health")
-add("ICMR-NIN", "ICMR-National Institute of Nutrition", I, cat, "Hyderabad", "Telangana", "https://www.nin.res.in/", SRC["icmr"], "Nutrition; food science; biochemistry", "Nutrition science")
+add("ICMR-NIN", "ICMR-National Institute of Nutrition", I, cat, "Hyderabad", "Telangana", "https://www.nin.res.in/", SRC["icmr"], "Nutrition; food science; biochemistry", "Nutrition science", people_page="https://www.nin.res.in/scientistprofiles.html")
 add("ICMR-NIRBI", "ICMR-National Institute for Research in Bacterial Infections", I, cat, "Kolkata", "West Bengal", "https://www.niced.org.in", SRC["icmr"], "Bacterial infections; enteric diseases; microbiology", "Microbiology; formerly NICED")
 add("ICMR-NIRBID", "ICMR-National Institute for Research on Blood and Immune Disorders", I, cat, "Mumbai", "Maharashtra", "https://niih.org.in/", SRC["icmr"], "Immunohaematology; immunology", "Immunology")
 add("ICMR-NIRWH", "ICMR-National Institute for Research on Women's Health", I, cat, "Mumbai", "Maharashtra", "https://nirrch.res.in/", SRC["icmr"], "Reproductive biology; women's health", "Reproductive biology")

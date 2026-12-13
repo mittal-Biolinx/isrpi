@@ -35,7 +35,7 @@ class Settings:
         "ISRIP_USER_AGENT", "ISRIP-ResearchDirectoryBot/0.1 (+https://example.invalid/isrip-bot)"))
     # Politeness floor: never less than 5 s between requests to one host, whatever the env says.
     crawl_delay_seconds: float = field(default_factory=lambda: max(5.0, float(os.getenv("ISRIP_CRAWL_DELAY", "5"))))
-    crawl_timeout_seconds: float = field(default_factory=lambda: float(os.getenv("ISRIP_CRAWL_TIMEOUT", "20")))
+    crawl_timeout_seconds: float = field(default_factory=lambda: float(os.getenv("ISRIP_CRAWL_TIMEOUT", "30")))
     crawl_max_pages_default: int = field(default_factory=lambda: int(os.getenv("ISRIP_CRAWL_MAX_PAGES", "200")))
     crawl_max_bytes: int = field(default_factory=lambda: int(os.getenv("ISRIP_CRAWL_MAX_BYTES", str(8 * 1024 * 1024))))
     snapshot_dir: str = field(default_factory=lambda: os.getenv("ISRIP_SNAPSHOT_DIR", "./snapshots"))

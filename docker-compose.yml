@@ -1,3 +1,5 @@
+# Fixed project name: keeps your data even if the folder is renamed or re-downloaded.
+name: isrpi-main
 # ISRIP: one command to run everything.   docker compose up -d --build
 # Then open http://localhost:3000
 services:

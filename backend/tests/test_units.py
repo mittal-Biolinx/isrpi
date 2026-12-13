@@ -114,3 +114,25 @@ def test_conditional_get_304():
     assert first.ok and first.etag == '"v1"'
     second = f.fetch("https://e.res.in/a", etag=first.etag)
     assert second.not_modified
+
+
+def test_fetcher_retries_once_and_explains_robots_failure():
+    import httpx
+    from app.services.crawler.fetcher import Fetcher
+    calls = {"page": 0}
+
+    def handler(req):
+        if req.url.host == "flaky.example" and req.url.path == "/robots.txt":
+            return httpx.Response(404)
+        if req.url.host == "flaky.example":
+            calls["page"] += 1
+            if calls["page"] == 1:
+                raise httpx.ConnectError("connection reset")
+            return httpx.Response(200, html="<html><body>ok</body></html>")
+        raise httpx.ReadTimeout("timed out")  # down.example: robots never answers
+
+    f = Fetcher(min_delay=0, sleeper=lambda s: None, transport=httpx.MockTransport(handler))
+    r = f.fetch("https://flaky.example/people")
+    assert r.ok and calls["page"] == 2
+    r2 = f.fetch("https://down.example/")
+    assert not r2.robots_allowed and "could not be read" in r2.blocked_reason

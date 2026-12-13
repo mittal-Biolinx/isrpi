@@ -52,6 +52,7 @@ def test_full_crawl_discovers_extracts_and_respects_rules(db, site, fetcher):
     cur = next(x for x in vs.affiliations if x.is_current)
     assert cur.role_category == "lab_head" and cur.is_pi is True  # "Professor & Head of the Laboratory"
     assert run.researchers_created >= 13 and run.pages_blocked >= 1
+    assert run.researchers_updated == 0  # first run: same person on list + profile page is not "updated"
 
 
 def test_recrawl_skips_unchanged_and_detects_changes(db, site, fetcher):
