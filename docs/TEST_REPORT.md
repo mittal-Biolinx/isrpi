@@ -2,7 +2,7 @@
 
 Date: 13 December 2026. Everything below was actually run; nothing is projected.
 
-## 1. Automated tests: 40 passed, 0 failed
+## 1. Automated tests: 46 passed, 0 failed (on SQLite and on PostgreSQL)
 
 `cd backend && python -m pytest -q tests/` → `40 passed`
 
@@ -32,6 +32,14 @@ lets every rule be tested without touching real websites.
 1. The worker and API could both try to create tables at first start (crash in the worker). Fixed: worker and web wait for the API health check.
 2. On first start the worker queued crawls for all 100 institutes on its own. Fixed: a website is never crawled until a person starts its first run; the schedule applies after that. Regression test added.
 3. `ISRIP_CRAWL_DELAY` could be set below 5 s. Fixed: 5 s floor enforced.
+
+## 3b. Bug found by the owner on 13 Dec: directory search failed with error 500
+
+Every search, even an empty one, failed on the Mac. Cause: the query asked PostgreSQL for distinct
+researcher rows, and PostgreSQL cannot compare JSON columns. The automated tests used SQLite, which
+allows this, so they did not catch it. Fixed by de-duplicating on the researcher id. The whole test
+suite now also runs against a real PostgreSQL database (46 passed). Also, generic or misspelled requests
+such as "show all reseacher name in directory" now list everyone instead of searching for those words.
 
 ## 4. Live crawl of real institutes: first results (13 December 2026, run on the owner's Mac)
 

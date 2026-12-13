@@ -29,7 +29,7 @@ uvicorn app.main:app --reload --port 8000
 python -m app.worker                 # second terminal
 cd ../frontend && npm ci && npm run dev   # http://localhost:3000
 ```
-Tests: `cd backend && python -m pytest -q tests/` (uses a local fictional test website; no internet needed).
+Tests: `cd backend && python -m pytest -q tests/` (uses a local fictional test website; no internet needed). Run them against PostgreSQL too, as Docker uses it: set `ISRIP_TEST_DATABASE_URL=postgresql+psycopg://user:pw@host:5432/db` (a throwaway database: tables are dropped).
 
 ## Scaling (Stage 4)
 - Several workers: replace the DB queue with Celery + Redis; keep per-host politeness in a shared Redis lock.

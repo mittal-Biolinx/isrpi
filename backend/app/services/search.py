@@ -37,7 +37,19 @@ working work works researching researches research researchers researcher conduc
 doing do people india indian across government govt universities university institutes institute labs laboratories
 laboratory that those whose their and or from about related to into scientists scientist professors professor
 phd ph.d scholars scholar students student principal investigators investigator pis pi supervisors supervisor
-faculty fellows postdocs postdoctoral associates""".split())
+faculty fellows postdocs postdoctoral associates name names directory everyone everybody entire whole complete
+database records record details please""".split())
+_LONG_STOP = [w for w in STOP if len(w) >= 6]
+
+
+def _is_filler(w: str) -> bool:
+    """Stop word, or a likely misspelling of a long one ("reseacher", "scientsts")."""
+    if w in STOP:
+        return True
+    if len(w) < 6:
+        return False
+    from rapidfuzz import fuzz
+    return any(fuzz.ratio(w, s) >= 88 for s in _LONG_STOP)
 
 
 @dataclass
@@ -84,7 +96,7 @@ def parse_nl(text: str) -> Query:
             break
     if re.search(r"\b(laboratories|labs?)\b", low) and not q.roles:
         q.entity = "laboratories"
-    words = [w for w in re.findall(r"[a-z0-9][a-z0-9\-\.]*", low) if w not in STOP]
+    words = [w for w in re.findall(r"[a-z0-9][a-z0-9\-\.]*", low) if not _is_filler(w)]
     topic = " ".join(words).strip()
     q.topic = topic or None
     return q
@@ -152,7 +164,9 @@ def search_researchers(db: Session, q: Query, page: int = 1, size: int = 25, cap
             conds.append(Researcher.id.in_(select(ResearcherSpecialisation.researcher_id)
                                            .where(ResearcherSpecialisation.node_id.in_(node_ids))))
         stmt = stmt.where(or_(*conds))
-    stmt = stmt.distinct().options(selectinload(Researcher.affiliations).selectinload(Affiliation.institution),
+    # Postgres cannot DISTINCT rows with JSON columns: de-duplicate on the id, then load the rows.
+    ids = stmt.with_only_columns(Researcher.id).distinct()
+    stmt = select(Researcher).where(Researcher.id.in_(ids)).options(selectinload(Researcher.affiliations).selectinload(Affiliation.institution),
                                    selectinload(Researcher.affiliations).selectinload(Affiliation.unit),
                                    selectinload(Researcher.specialisations).selectinload(ResearcherSpecialisation.node),
                                    selectinload(Researcher.primary_evidence))

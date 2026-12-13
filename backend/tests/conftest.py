@@ -66,7 +66,10 @@ def site():
 @pytest.fixture()
 def db(tmp_path):
     from app import models  # noqa: F401
-    eng = make_engine(f"sqlite:///{tmp_path}/t.db")
+    # Set ISRIP_TEST_DATABASE_URL to run the suite against PostgreSQL (as used in Docker).
+    url = os.getenv("ISRIP_TEST_DATABASE_URL") or f"sqlite:///{tmp_path}/t.db"
+    eng = make_engine(url)
+    Base.metadata.drop_all(eng)
     Base.metadata.create_all(eng)
     S = sessionmaker(bind=eng, autoflush=False, expire_on_commit=False)
     s = S()

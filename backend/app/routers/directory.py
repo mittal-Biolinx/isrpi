@@ -171,9 +171,10 @@ def list_researchers(role: str | None = Query(None, description="comma separated
         stmt = stmt.where(Researcher.is_demo.is_(demo))
     if q:
         stmt = stmt.where(or_(Researcher.full_name.ilike(f"%{q}%"), Researcher.research_interests.ilike(f"%{q}%")))
-    stmt = stmt.distinct()
-    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
-    rows = db.scalars(stmt.options(*R_OPTS).order_by(Researcher.full_name).offset((page - 1) * size).limit(size)).unique().all()
+    # Postgres cannot DISTINCT rows with JSON columns: de-duplicate on the id, then load the rows.
+    ids = stmt.with_only_columns(Researcher.id).distinct()
+    total = db.scalar(select(func.count()).select_from(ids.subquery()))
+    rows = db.scalars(select(Researcher).where(Researcher.id.in_(ids)).options(*R_OPTS).order_by(Researcher.full_name).offset((page - 1) * size).limit(size)).unique().all()
     return {"total": total, "items": [S.researcher_brief(r) for r in rows]}
 
 
