@@ -83,6 +83,8 @@ def load_institutions(db: Session, path: Path | None = None, register_targets: b
         inst.access_note = r.get("access_note", "")
         db.flush()
         existing = db.scalar(select(CrawlTarget).where(CrawlTarget.institution_id == inst.id))
+        if existing and r["website"].startswith("https://") and existing.start_url == "http://" + r["website"][8:]:
+            existing.start_url = r["website"]  # corrected to https in the seed list
         if existing and r.get("people_page") and not existing.seed_urls:
             existing.seed_urls = [r["people_page"]]  # newly verified people page: add without touching settings
         if register_targets and not existing:

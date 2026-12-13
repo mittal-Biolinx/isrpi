@@ -77,3 +77,23 @@ def test_llm_guard_drops_hallucinated_people_and_emails():
     assert people[1].email is None  # email not on page -> dropped
     call = client.calls[0]
     assert call["model"] == "claude-opus-5-5" and call["output_config"]["format"]["type"] == "json_schema"
+
+
+def test_table_rows_supervisor_column_is_not_a_person():
+    from app.services.extraction.heuristic import extract_people
+    html = """<html><body><h1>Research Fellows</h1><table>
+    <tr><th>RF No.</th><th>Name</th><th>Designation</th><th>Research Group Affiliation</th></tr>
+    <tr><td>RF-1</td><td>Ms. Kavya Test</td><td>SRF</td><td>Dr. A. Sharma</td></tr>
+    <tr><td>RF-2</td><td>Mr. Rohan Sample</td><td>JRF</td><td>Dr. A. Sharma</td></tr>
+    <tr><td>AC-4</td><td>Dr. Neha Fixture</td><td>Research Scientist</td><td>Dr. B. Rao</td></tr>
+    </table></body></html>"""  # fictional people
+    people = {c.name: c for c in extract_people(html, "https://x.example/fellows", "phd_list")}
+    assert set(people) == {"Kavya Test", "Rohan Sample", "Neha Fixture"}
+    assert people["Kavya Test"].supervisor_name == "A. Sharma" and people["Kavya Test"].is_scholar
+    assert people["Neha Fixture"].is_scholar is False
+
+
+def test_administrative_staff_are_not_researchers():
+    from app.services.text import is_non_research
+    assert is_non_research("Section Officer") and is_non_research("Senior Assistant (Accounts)")
+    assert not is_non_research("Technical Assistant") and not is_non_research("Assistant Professor")

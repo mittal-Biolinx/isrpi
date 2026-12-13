@@ -154,6 +154,15 @@ class Fetcher:
                 break
             if attempt == 0:
                 res = FetchResult(url=url)
+        if res.error and url.startswith("http://") and not getattr(self, "_upgrading", False):
+            # Many institute sites listed as http:// only answer properly on https://
+            self._upgrading = True
+            try:
+                alt = self.fetch("https://" + url[len("http://"):], etag, last_modified)
+            finally:
+                self._upgrading = False
+            if alt.ok or alt.not_modified:
+                return alt
         if res.error or res.not_modified or res.body is None:
             return res
         return self._classify(res)

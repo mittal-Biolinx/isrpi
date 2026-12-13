@@ -81,7 +81,7 @@ B = "DBT / BRIC"; cat = "Biotechnology research institute"
 add("BRIC-NII", "BRIC-National Institute of Immunology", B, cat, "New Delhi", "Delhi", "https://nii.res.in/", SRC["bric"], "Immunology; vaccine biology; reproductive biology", "Immunology flagship; antibodies")
 add("BRIC-NCCS", "BRIC-National Centre for Cell Science", B, cat, "Pune", "Maharashtra", "https://www.nccs.res.in/", SRC["bric"], "Cell biology; cell culture repository", "Cell culture core")
 add("BRIC-NBRC", "BRIC-National Brain Research Centre", B, cat, "Manesar", "Haryana", "http://www.nbrc.ac.in/html/nbrc/index.html", SRC["bric"], "Neuroscience", "Neuroscience")
-add("BRIC-CDFD", "BRIC-Centre for DNA Fingerprinting and Diagnostics", B, cat, "Hyderabad", "Telangana", "http://www.cdfd.org.in/", SRC["bric"], "Molecular diagnostics; genetics", "Diagnostics")
+add("BRIC-CDFD", "BRIC-Centre for DNA Fingerprinting and Diagnostics", B, cat, "Hyderabad", "Telangana", "https://www.cdfd.org.in/", SRC["bric"], "Molecular diagnostics; genetics", "Diagnostics", people_page="https://cdfd.org.in/people-page-details/1")
 add("BRIC-NIPGR", "BRIC-National Institute of Plant Genome Research", B, cat, "New Delhi", "Delhi", "https://nipgr.ac.in/home/home.php", SRC["bric"], "Plant genomics", "Plant genomics")
 add("BRIC-ILS", "BRIC-Institute of Life Sciences", B, cat, "Bhubaneswar", "Odisha", "https://www.ils.res.in/", SRC["bric"], "Infectious disease; vaccine; cancer biology", "Odisha life sciences")
 add("BRIC-IBSD", "BRIC-Institute of Bioresources and Sustainable Development", B, cat, "Imphal", "Manipur", "https://ibsd.gov.in/ibsd/home/index.php", SRC["bric"], "Bioresources; microbial biotech", "North-east coverage")

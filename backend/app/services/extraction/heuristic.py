@@ -30,7 +30,7 @@ INTEREST_LABEL_RE = re.compile(
     r"speciali[sz]ation|expertise|research\s+summary)\s*[:\-–]?\s*", re.I)
 DEPT_RE = re.compile(r"((?:Department|Dept\.?|Division|Centre|Center|School|Laboratory|Unit)\s+(?:of|for)\s+[A-Z][\w&,\- ]{2,80})")
 SUPERVISOR_RE = re.compile(r"(?:supervisor|guide|mentor|advisor|adviser)\s*[:\-–]\s*((?:Dr\.?|Prof\.?)?\s*[A-Z][\w.' \-]{2,60})", re.I)
-TOPIC_RE = re.compile(r"(?:research\s+topic|thesis(?:\s+title)?|topic|working\s+on|project\s+title)\s*[:\-–]\s*([^\n|]{6,300})", re.I)
+TOPIC_RE = re.compile(r"(?:research\s+topic|thesis(?:\s+title)?|topic|working\s+on|project\s+title)\s*[:\-–]\s*([^\n|;]{6,300})", re.I)
 YEAR_RE = re.compile(r"(?:registration|joined|joining|admitted|enrol(?:l)?ed|batch)\D{0,20}((?:19|20)\d{2})", re.I)
 
 
@@ -192,15 +192,97 @@ def _block_for(el: Tag, name: str, all_names: set[str]) -> Tag:
     return block
 
 
+# ---------------------------------------------------------------- tables
+_COL_SUP = re.compile(r"supervisor|guide|mentor|advis|affiliation|research group|group leader|\bpi\b|faculty in charge", re.I)
+_COL_NAME = re.compile(r"\bname\b", re.I)
+_COL_DESIG = re.compile(r"designation|position|status|category|post\b|title of post", re.I)
+_COL_TOPIC = re.compile(r"topic|thesis|research (?:area|title|interest)|project", re.I)
+_COL_DEPT = re.compile(r"department|division|school|centre|unit|lab", re.I)
+_COL_EMAIL = re.compile(r"e-?mail", re.I)
+
+
+def _cells(tr: Tag) -> list[Tag]:
+    return tr.find_all(["td", "th"], recursive=False)
+
+
+def _table_columns(header: list[str]) -> dict[str, int]:
+    cols: dict[str, int] = {}
+    for i, h in enumerate(header):
+        if _COL_SUP.search(h):
+            cols.setdefault("supervisor", i)
+        elif _COL_NAME.search(h):
+            cols.setdefault("name", i)
+        elif _COL_EMAIL.search(h):
+            cols.setdefault("email", i)
+        elif _COL_DESIG.search(h):
+            cols.setdefault("designation", i)
+        elif _COL_TOPIC.search(h):
+            cols.setdefault("topic", i)
+        elif _COL_DEPT.search(h):
+            cols.setdefault("department", i)
+    return cols
+
+
+def _extract_tables(soup: BeautifulSoup, page_url: str, page_type: str) -> tuple[list[PersonCandidate], list[Tag]]:
+    """Read tables that have a header row with a Name column, one person per row.
+    Names in supervisor / group columns are recorded as the supervisor, never as extra people."""
+    out, used = [], []
+    for table in soup.find_all("table"):
+        rows = [tr for tr in table.find_all("tr") if not tr.find("table")]
+        if len(rows) < 3:
+            continue
+        hdr_i = next((i for i, tr in enumerate(rows[:3]) if any(_COL_NAME.search(_text(c)) for c in _cells(tr))), None)
+        if hdr_i is None:
+            continue
+        cols = _table_columns([_text(c) for c in _cells(rows[hdr_i])])
+        if "name" not in cols:
+            continue
+        found = []
+        for tr in rows[hdr_i + 1:]:
+            cells = _cells(tr)
+            get = lambda k: _text(cells[cols[k]]) if k in cols and cols[k] < len(cells) else ""  # noqa: E731
+            name, hon = clean_name(get("name"))
+            if not looks_like_name(name):
+                continue
+            row_text = " | ".join(_text(c) for c in cells)
+            # cells other than the mapped columns may hold labelled details ("Supervisor: ...; Topic: ...")
+            extra = [x.strip() for i, c in enumerate(cells) if i not in cols.values()
+                     for x in re.split(r";|\n", _text(c)) if x.strip()]
+            desig = normalise_designation(get("designation")) if get("designation") else (next((normalise_designation(x) for x in extra if DESIGNATION_HINT.search(x) and len(x) < 80), None)
+                                   or _designation_from_lines(extra, name))
+            sup_m = SUPERVISOR_RE.search(row_text)
+            sup = clean_name(get("supervisor"))[0] if get("supervisor") else (clean_name(sup_m.group(1))[0] if sup_m else None)
+            topic_m, year_m = TOPIC_RE.search(row_text), YEAR_RE.search(row_text)
+            emails = find_emails(get("email") or row_text)
+            is_sch = bool(desig and re.search(r"scholar|student|JRF|SRF|ph\.?d|fellow", desig, re.I)
+                          and not re.search(r"post", desig, re.I)) or (page_type == "phd_list" and not desig)
+            found.append(PersonCandidate(
+                name=name, honorific=hon, designation=desig, department=get("department") or _dept_from_lines(extra),
+                email=emails[0] if emails else None, profile_url=_profile_link(cells[cols["name"]], name, page_url),
+                qualifications=extract_qualifications(get("name")),
+                supervisor_name=sup if sup and looks_like_name(sup) else None,
+                topic=get("topic") or (topic_m.group(1).strip() if topic_m else None),
+                registration_year=int(year_m.group(1)) if year_m else None,
+                research_interests=_interests_from_text(row_text),
+                is_scholar=is_sch, snippet=row_text[:800]))
+        if len(found) >= 2:
+            out += found
+            used.append(table)
+    return out, used
+
+
 def extract_people(html: str, page_url: str, page_type: str = "directory") -> list[PersonCandidate]:
     soup = BeautifulSoup(html, "lxml")
     for t in soup(["script", "style", "noscript", "nav", "footer", "header"]):
         t.decompose()
-    nodes = _name_nodes(soup)
     if page_type == "profile":
         return [c for c in [extract_profile(soup, page_url)] if c]
+    table_people, used = _extract_tables(soup, page_url, page_type)
+    for t in used:
+        t.decompose()
+    nodes = _name_nodes(soup)
     all_names = {n for _, n, _ in nodes}
-    out, seen = [], set()
+    out, seen = list(table_people), {c.name for c in table_people}
     scholar_page = page_type == "phd_list"
     for el, name, hon in nodes:
         if name in seen:

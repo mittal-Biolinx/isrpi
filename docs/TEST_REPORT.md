@@ -2,7 +2,7 @@
 
 Date: 13 December 2026. Everything below was actually run; nothing is projected.
 
-## 1. Automated tests: 46 passed, 0 failed (on SQLite and on PostgreSQL)
+## 1. Automated tests: 49 passed, 0 failed (on SQLite and on PostgreSQL)
 
 `cd backend && python -m pytest -q tests/` → `40 passed`
 
@@ -66,6 +66,22 @@ is correct. Added: one retry before giving up, and the run report now says exact
 and found a "Scientists' Profile" page (`nin.res.in/scientistprofiles.html`). Likely a slow or dropped
 connection. Added: one retry on dropped or timed-out connections, a 30 s timeout (was 20 s), and the
 scientist page as a direct starting point for NIN.
+
+**Final results of the first batch (later photo):** #5 BRIC-NCCS: 200 pages (page budget reached), 21 failed,
+1,522 profile sightings, 489 new, 154 duplicate pairs. #6 BRIC-CDFD: 0/0/0/1 (failed on the homepage).
+
+**NCCS over-count: extraction bug found and fixed.** An independent check of NCCS pages (13 Dec) shows a
+29-scientist faculty list and a ~151-row "Research Fellows" table with columns *Name / Designation /
+Research Group Affiliation*. The extractor read every name-like cell, so each supervisor in the
+"Research Group" column also became a separate "person", and was even marked as a scholar. It also saved
+administrative staff (separate NCCS page) as researchers. Fixes: tables are now read column by column
+(one person per row, the group/supervisor column is linked as supervisor and never creates a person);
+administrative and support posts are skipped and counted in the run report. Tests added with fictional
+data. The NCCS data already collected contains these wrong records, so a clean re-crawl is advised.
+
+**CDFD failed:** the seed list had `http://www.cdfd.org.in/`; the site serves https. Corrected, and CDFD's
+"Faculty and scientists" page (`cdfd.org.in/people-page-details/1`) added as a starting point. Twelve
+other seed addresses are plain http; the crawler now retries any failing http:// address on https://.
 
 **Still to do:** a spot check of 30 random researchers against their source pages (name, designation,
 department, email), and review of the 22 duplicate pairs. Accuracy will be recorded here.

@@ -136,3 +136,19 @@ def test_fetcher_retries_once_and_explains_robots_failure():
     assert r.ok and calls["page"] == 2
     r2 = f.fetch("https://down.example/")
     assert not r2.robots_allowed and "could not be read" in r2.blocked_reason
+
+
+def test_http_start_url_falls_back_to_https():
+    import httpx
+    from app.services.crawler.fetcher import Fetcher
+
+    def handler(req):
+        if req.url.scheme == "http" and req.url.path != "/robots.txt":
+            raise httpx.ConnectError("refused")
+        if req.url.path == "/robots.txt":
+            return httpx.Response(404)
+        return httpx.Response(200, html="<html><body>home</body></html>")
+
+    f = Fetcher(min_delay=0, sleeper=lambda s: None, transport=httpx.MockTransport(handler))
+    r = f.fetch("http://inst.example/")
+    assert r.ok and r.url.startswith("https://")

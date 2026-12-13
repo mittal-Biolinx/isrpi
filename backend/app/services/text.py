@@ -87,6 +87,18 @@ DESIGNATION_HINT = re.compile(
     r"project (associate|scientist)|ph\.?\s?d\.?\s+(?:scholar|student|candidate))\b", re.I)
 
 
+NON_RESEARCH = re.compile(
+    r"\b(administrative|administration|section officer|accounts?|finance|purchase|stores?|stenographer|clerk|driver|"
+    r"multi[- ]?tasking|MTS|attendant|peon|security|receptionist|personal (assistant|secretary)|private secretary|"
+    r"upper division|lower division|UDC|LDC|hindi officer|office assistant|junior assistant|senior assistant|"
+    r"assistant grade|caretaker|canteen|housekeeping|estate|legal officer|vigilance)\b", re.I)
+
+
+def is_non_research(designation: str | None) -> bool:
+    """Administrative / support posts are not researchers (they are not listed in the directory)."""
+    return bool(designation and NON_RESEARCH.search(designation) and not DESIGNATION_HINT.search(designation))
+
+
 def normalise_designation(d: str | None) -> str | None:
     if not d:
         return None

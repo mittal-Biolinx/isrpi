@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from ...config import settings
 from ...models import (Affiliation, CrawlPage, CrawlRun, CrawlTarget, Evidence, Institution, ReviewItem)
+from ..text import is_non_research
 from ..classify import classify_researcher, load_matchers
 from ..extraction.heuristic import extract_people, looks_like_name
 from ..extraction.llm import extract_with_llm
@@ -179,6 +180,9 @@ def run_crawl(db: Session, target_id: int, fetcher: Fetcher | None = None, llm_c
                     cands, method = llm[1], "llm"
                 if not cands:
                     cands, method = extract_people(html, url, pc.page_type if pc.page_type != "historical" else "directory"), "heuristic"
+                skipped = [c for c in cands if is_non_research(c.designation)]
+                cands = [c for c in cands if not is_non_research(c.designation)]
+                report["non_research_skipped"] = report.get("non_research_skipped", 0) + len(skipped)
                 report["extraction"][method] += len(cands)
                 seen_now = set()
                 for c in cands:
