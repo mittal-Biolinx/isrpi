@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { api, fmtDate, getUser } from "@/lib/api";
+import { api, downloadGet, fmtDate, getUser } from "@/lib/api";
 import { ErrorBox } from "@/components/ui";
 
 export default function Crawler() {
@@ -12,6 +12,17 @@ export default function Crawler() {
   const [q, setQ] = useState("");
   const [imp, setImp] = useState<any>(null);
   const [busy, setBusy] = useState(false);
+  const [djobs, setDjobs] = useState<any[]>([]);
+  const loadD = () => api("/department-finder").then(setDjobs).catch(() => {});
+  useEffect(() => { if (!can) return; loadD(); const t = setInterval(loadD, 10000); return () => clearInterval(t); }, []);
+  const startFind = async (files: FileList | null) => {
+    if (!files?.length) return;
+    for (const f of Array.from(files)) {
+      const fd = new FormData(); fd.append("file", f);
+      try { await api("/department-finder", { method: "POST", body: fd }); } catch (e: any) { setErr(`${f.name}: ${e.message}`); }
+    }
+    setMsg("Started. The app is visiting each website; this takes a few minutes per institute."); loadD();
+  };
   const upload = async (files: FileList | null) => {
     if (!files?.length) return;
     setBusy(true); setErr(""); const out: any[] = [];
@@ -32,6 +43,16 @@ export default function Crawler() {
       <h1 className="page">Crawler management</h1>
       <p className="sub">Registered websites, schedules and runs. The crawler obeys robots.txt, waits between requests, and never bypasses logins, CAPTCHAs or bot protection.</p>
       <ErrorBox error={err} />{msg && <p className="text-sm mb-2">{msg}</p>}
+      {can && <section className="mb-8"><h2 className="font-bold mb-2">Find department pages</h2>
+        <p className="text-sm mb-2">Upload a batch file (ISRIP_batch_###.xlsx). The app visits each institute's website (following robots.txt and waiting between pages), finds its departments and their people pages, and gives you back the same file with a row per department (green cells). Check it, correct it if needed, then import it below. Allow about 2 to 4 minutes per institute.</p>
+        <input type="file" accept=".xlsx" multiple onChange={(e) => { startFind(e.target.files); e.target.value = ""; }} />
+        {djobs.length > 0 && <table className="tbl mt-2"><thead><tr><th>File</th><th>Progress</th><th></th></tr></thead><tbody>
+          {djobs.map((j) => <tr key={j.id}><td>{j.file}</td>
+            <td className="text-sm">{j.status === "failed" ? <span className="text-accent">failed: {j.error}</span> : j.status === "cancelled" ? "cancelled" : j.ready ? (j.stopped ? `stopped after ${j.done} of ${j.total}` : `done (${j.total} institutes)`) : j.status === "queued" ? "waiting to start" : `${j.done} of ${j.total ?? "?"} institutes${j.current ? ` (now: ${j.current})` : ""}`}</td>
+            <td>{j.ready ? <button className="btn" onClick={() => downloadGet(`/department-finder/${j.id}/download`, "with_departments.xlsx").catch((e) => setErr(e.message))}>Download</button>
+              : (j.status === "queued" || j.status === "running") && <button className="btn" onClick={async () => { await api(`/department-finder/${j.id}/stop`, { method: "POST" }); loadD(); }}>Stop</button>}</td></tr>)}
+        </tbody></table>}
+      </section>}
       {can && <section className="mb-8"><h2 className="font-bold mb-2">Import institution list</h2>
         <p className="text-sm mb-2">Upload the filled-in Excel batches (ISRIP_batch_###.xlsx). Each link in the yellow column becomes a starting page for that institution. Nothing starts crawling until you press Run.</p>
         <input type="file" accept=".xlsx" multiple disabled={busy} onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />

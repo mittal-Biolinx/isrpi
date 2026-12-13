@@ -44,7 +44,7 @@ TYPE_LABEL = {"education": "Education", "facility": "Research facility", "govern
 
 HEAD = ["Row ID", "Priority group", "Institution", "Type", "Parent body", "City", "State",
         "Official website (from ROR/OpenAlex)", "Publications 2023-2025", "ROR ID", "OpenAlex ID",
-        "Already in app", "Researcher page URL(s) - FILL IN", "Your notes"]
+        "Already in app", "Researcher page URL(s) - FILL IN", "Department (optional)", "Your notes"]
 
 
 def registrable(host: str) -> str:
@@ -141,16 +141,16 @@ def write_xlsx(path: Path, rows: list[dict], batch: int, total: int):
     ws.append(HEAD)
     for x in rows:
         ws.append([x["rid"], GROUPS[x["group"]], x["name"], x["type"], x["parent"], x["city"], x["state"], x["website"],
-                   x["pubs"], x["ror"], x["oa"], x["pilot"], x["page"], ""])
+                   x["pubs"], x["ror"], x["oa"], x["pilot"], x["page"], "", ""])
     bold, fill = Font(bold=True, color="FFFFFF"), PatternFill("solid", fgColor="1F4E79")
     yellow = PatternFill("solid", fgColor="FFF2CC")
     for c in ws[1]:
         c.font, c.fill = bold, fill
         c.alignment = Alignment(wrap_text=True, vertical="top")
-    for row in ws.iter_rows(min_row=2, min_col=13, max_col=14):
+    for row in ws.iter_rows(min_row=2, min_col=13, max_col=14):  # link + department
         for c in row:
             c.fill = yellow
-    for col, w in zip("ABCDEFGHIJKLMN", [9, 30, 45, 16, 28, 14, 16, 38, 12, 12, 13, 15, 55, 30]):
+    for col, w in zip("ABCDEFGHIJKLMNO", [9, 30, 45, 16, 28, 14, 16, 38, 12, 12, 13, 15, 55, 24, 30]):
         ws.column_dimensions[col].width = w
     ws.freeze_panes = "D2"
     ws.auto_filter.ref = ws.dimensions
@@ -165,8 +165,16 @@ def write_xlsx(path: Path, rows: list[dict], batch: int, total: int):
         "1. Open each institution's website (column H). If the link is old, use the institute's current site.",
         "2. Find the page that lists its scientists / faculty (or a page that links to each person's profile).",
         "3. Copy that page's link from the browser address bar into column M (yellow).",
-        "   More than one page? Put each link on its own line in the same cell (Alt+Enter / Option+Enter).",
-        "4. Leave column M empty if you can't find such a page. Use column N for any note.",
+        "",
+        "INSTITUTES WITH SEVERAL DEPARTMENTS (each with its own people page) - either way works:",
+        "   a) Insert a new row under the institute for each department (right-click the row number > Insert).",
+        "      In the new row fill only column M (the link) and column N (the department name).",
+        "      Leave the other columns of that row empty: the app knows it belongs to the institute above.",
+        "   b) Or put all links in the one cell, each on its own line (Alt+Enter on Windows, Option+Enter on Mac),",
+        "      writing the department first if you like:  Chemistry: https://...",
+        "   The department name is optional; it is saved with each researcher found on that page.",
+        "",
+        "4. Leave column M empty if you can't find such a page. Use column O for any note.",
         "5. Don't change columns A, J or K: the app uses them to recognise the institution.",
         "6. Save the file and upload it in the app: Crawler > Import institution list.",
         "",

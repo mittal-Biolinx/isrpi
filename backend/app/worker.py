@@ -61,6 +61,9 @@ def run_one(db) -> bool:
             run_crawl(db, job.payload["target_id"], run=run)
         elif job.kind == "build_leads":
             build_leads(db)
+        elif job.kind == "find_departments":
+            from .services.dept_finder import run_job
+            run_job(db, job.id)
         job = db.get(Job, job.id)
         job.status = "done"
     except Exception as e:  # pragma: no cover

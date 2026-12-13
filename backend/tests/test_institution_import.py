@@ -76,3 +76,34 @@ def test_import_adds_pages_without_starting_crawls(client, db):
 def test_import_rejects_other_files(client):
     r = client.post("/api/institutions/import", files={"file": ("x.xlsx", b"hello")}, headers=admin(client))
     assert r.status_code == 422 and "Excel" in r.json()["detail"]
+
+
+def test_department_rows_under_an_institute(client, db, site, fetcher):
+    from app.services.crawler.engine import run_crawl
+    from app.models import Researcher
+    h = admin(client)
+    wb = load_workbook(BATCH)
+    ws = wb["Institutions"]
+    head = [c.value for c in ws[1]]
+    name_c, page_c, dept_c = (head.index(x) + 1 for x in ("Institution", "Researcher page URL(s) - FILL IN",
+                                                            "Department (optional)"))
+    row = next(r for r in range(2, ws.max_row + 1) if ws.cell(r, name_c).value == "Physical Research Laboratory")
+    ws.cell(row, page_c).value = site.base + "/people/faculty.html"
+    ws.cell(row, dept_c).value = "Space and Atmospheric Sciences"
+    ws.insert_rows(row + 1, 1)  # a department row: only link + department filled
+    ws.cell(row + 1, page_c).value = site.base + "/people/scholars.html"
+    ws.cell(row + 1, dept_c).value = "Astronomy"
+    buf = io.BytesIO()
+    wb.save(buf)
+    rep = client.post("/api/institutions/import", files={"file": ("b.xlsx", buf.getvalue())}, headers=h).json()
+    assert rep["department_rows"] == 1 and rep["rows_read"] == 100
+    prl = db.scalar(select(Institution).where(Institution.name == "Physical Research Laboratory"))
+    targets = db.scalars(select(CrawlTarget).where(CrawlTarget.institution_id == prl.id)).all()
+    t = next(t for t in targets if site.base in t.start_url)
+    assert t.seed_labels == {site.base + "/people/faculty.html": "Space and Atmospheric Sciences",
+                             site.base + "/people/scholars.html": "Astronomy"}
+    # people found on a labelled page get that department (unless the page itself names one)
+    run_crawl(db, t.id, fetcher=fetcher)
+    depts = {a.unit.name for r in db.scalars(select(Researcher)) for a in r.affiliations
+             if a.institution_id == prl.id and a.unit}
+    assert "Space and Atmospheric Sciences" in depts or "Astronomy" in depts

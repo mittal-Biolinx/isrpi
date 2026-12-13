@@ -76,3 +76,16 @@ export function fmtDate(s?: string | null) {
   const d = new Date(s);
   return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
+
+export async function downloadGet(path: string, fallbackName: string) {
+  const r = await fetch(`/api${path}`, { headers: { Authorization: `Bearer ${getToken()}` } });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || "Download failed");
+  const blob = await r.blob();
+  const name = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") || "")?.[1] || fallbackName;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}

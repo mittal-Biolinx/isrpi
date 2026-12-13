@@ -82,8 +82,13 @@ def run_crawl(db: Session, target_id: int, fetcher: Fetcher | None = None, llm_c
         heapq.heappush(frontier, (-score, depth, counter, url))
 
     push(target.start_url, 10, 0)
-    for s in target.seed_urls or []:
+    seeds = list(target.seed_urls or [])
+    for s in seeds:
         push(s, 20, 1)
+    # department pages given by a person: people found there (and on profiles linked from there) get that department
+    dept_of: dict[str, str] = {u: d for u, d in (target.seed_labels or {}).items() if d}
+    # many department pages need more room than one list page: about 80 pages per department, at most 3000
+    budget = min(3000, max(target.max_pages, 80 * len(seeds)))
     # sitemaps (robots-declared + /sitemap.xml)
     try:
         sm_urls = fetcher.sitemaps(target.start_url) or []
@@ -112,7 +117,7 @@ def run_crawl(db: Session, target_id: int, fetcher: Fetcher | None = None, llm_c
     updated_ids: set[int] = set()
     units_before = len(inst.units)
     try:
-        while frontier and run.pages_fetched + run.pages_unchanged < target.max_pages:
+        while frontier and run.pages_fetched + run.pages_unchanged < budget:
             # a person can cancel a running crawl from the Crawler screen; stop at the next page
             if db.scalar(select(CrawlRun.status).where(CrawlRun.id == run.id)) == "cancel_requested":
                 report["cancelled"] = True
@@ -198,6 +203,8 @@ def run_crawl(db: Session, target_id: int, fetcher: Fetcher | None = None, llm_c
                 report["extraction"][method] += len(cands)
                 seen_now = set()
                 for c in cands:
+                    if not c.department and dept_of.get(url):
+                        c.department = dept_of[url]
                     ev = Evidence(url=url, source_type="pdf" if is_pdf else "official_site", content_hash=res.content_hash,
                                   snippet=c.snippet, extraction_method=method, page_id=page.id)
                     db.add(ev)
@@ -227,6 +234,8 @@ def run_crawl(db: Session, target_id: int, fetcher: Fetcher | None = None, llm_c
                     sc = ln.score
                     if pc.page_type in ("directory", "phd_list", "historical") and looks_like_name(clean_name(ln.anchor)[0]):
                         sc += 12  # profile pages linked from a directory: usually where e-mail and phone are
+                        if dept_of.get(url):
+                            dept_of.setdefault(ln.url, dept_of[url])
                     if depth == 0 and sc >= 0:
                         sc += 0.5
                     if sc > 0.9:

@@ -16,7 +16,7 @@ from .crawler.discovery import registrable
 
 COLS = {"rid": "row id", "name": "institution", "type": "type", "parent": "parent body", "city": "city",
         "state": "state", "website": "official website", "ror": "ror id", "oa": "openalex id",
-        "pages": "researcher page url"}
+        "pages": "researcher page url", "dept": "department"}
 
 
 def _header_map(header: list) -> dict[str, int]:
@@ -29,16 +29,28 @@ def _header_map(header: list) -> dict[str, int]:
     return out
 
 
-def _urls(cell) -> tuple[list[str], list[str]]:
-    good, bad = [], []
-    for part in re.split(r"[\s,;]+", str(cell or "").strip()):
-        if not part:
+URL_RE = re.compile(r"https?://[^\s,;]+", re.I)
+
+
+def _urls(cell, default_dept: str = "") -> tuple[dict[str, str], list[str]]:
+    """Links in a cell, each with its department. A line may name the department before the link,
+    e.g. "Chemistry: https://...". Returns ({url: department}, [things that are not links])."""
+    good: dict[str, str] = {}
+    bad = []
+    for line in str(cell or "").splitlines():
+        found = URL_RE.findall(line)
+        rest = URL_RE.sub(" ", line)
+        if not found:
+            bad += [w for w in re.split(r"[\s,;]+", line.strip()) if w]
             continue
-        if re.match(r"^https?://[^/\s]+\.[^/\s]+", part, re.I):
-            good.append(part.rstrip(".)"))
-        else:
-            bad.append(part)
-    return list(dict.fromkeys(good)), bad
+        label = re.sub(r"\s+", " ", rest).strip(" :-\u2013|,;") if len(found) == 1 else ""
+        for u in found:
+            u = u.rstrip(".)")
+            if re.match(r"^https?://[^/\s]+\.[^/\s]+", u, re.I):
+                good.setdefault(u, label[:200] or default_dept)
+            else:
+                bad.append(u)
+    return good, bad
 
 
 def _find_institution(db: Session, ror: str, name: str, website: str) -> Institution | None:
@@ -76,35 +88,47 @@ def import_workbook(db: Session, data: bytes, filename: str = "") -> dict:
         v = r[i] if i is not None and i < len(r) else None
         return str(v).strip() if v is not None else ""
 
+    last = None  # (row values) of the last institution row: extra rows below it are its departments
+    seen_inst: set[int] = set()
     for r in rows:
-        if not r or not get(r, "name"):
+        if not r:
             continue
-        rep["rows_read"] += 1
-        rid, name = get(r, "rid"), get(r, "name")
-        urls, bad = _urls(r[cols["pages"]] if cols["pages"] < len(r) else "")
+        if get(r, "name"):
+            last = r
+            rep["rows_read"] += 1
+        elif last is None or not get(r, "pages"):
+            continue  # an empty row
+        else:
+            rep["department_rows"] = rep.get("department_rows", 0) + 1
+        base = r if get(r, "name") else last
+        rid, name = get(base, "rid"), get(base, "name")
+        urls, bad = _urls(get(r, "pages"), get(r, "dept"))
         for b in bad:
             rep["problems"].append(f"{rid or name}: '{b[:80]}' is not a full web link (must start with http:// or https://)")
         if not urls:
             continue
         rep["rows_with_links"] += 1
-        website = get(r, "website")
-        inst = _find_institution(db, get(r, "ror"), name, website)
+        website = get(base, "website")
+        inst = _find_institution(db, get(base, "ror"), name, website)
         if inst:
-            rep["institutions_matched"] += 1
+            if inst.id not in seen_inst:
+                rep["institutions_matched"] += 1
         else:
+            r = base
             oa = get(r, "oa")
             inst = Institution(name=name[:300], category=get(r, "type")[:120], agency=get(r, "parent").split(";")[0][:120],
-                               website=(website or urls[0])[:500], city=get(r, "city")[:120], state=get(r, "state")[:120],
+                               website=(website or next(iter(urls)))[:500], city=get(r, "city")[:120], state=get(r, "state")[:120],
                                ror_id=get(r, "ror")[:60],
                                source_url=(f"https://openalex.org/{oa}" if oa else "")[:500])
             inst.domain = registrable(urlsplit(inst.website).netloc)
             db.add(inst)
             db.flush()
             rep["institutions_created"] += 1
+        seen_inst.add(inst.id)
         if not inst.directory_url:
-            inst.directory_url = urls[0][:500]
+            inst.directory_url = next(iter(urls))[:500]
         targets = db.scalars(select(CrawlTarget).where(CrawlTarget.institution_id == inst.id)).all()
-        for u in urls:
+        for u, dept in urls.items():
             dom = registrable(urlsplit(u).netloc)
             # the crawler follows links only within the start page's site, so each site needs its own target
             t = next((t for t in targets if registrable(urlsplit(t.start_url).netloc) == dom), None)
@@ -113,6 +137,7 @@ def import_workbook(db: Session, data: bytes, filename: str = "") -> dict:
                     f"{urlsplit(u).scheme}://{urlsplit(u).netloc}/"
                 t = CrawlTarget(institution_id=inst.id, start_url=start[:1000], seed_urls=[])
                 db.add(t)
+                db.flush()  # the next row of the same institute must find this site
                 targets.append(t)
                 rep["sites_added"] += 1
                 if dom != inst.domain:
@@ -123,5 +148,9 @@ def import_workbook(db: Session, data: bytes, filename: str = "") -> dict:
             else:
                 t.seed_urls = list(t.seed_urls or []) + [u[:1000]]
                 rep["pages_added"] += 1
+            if dept and (t.seed_labels or {}).get(u) != dept:
+                t.seed_labels = {**(t.seed_labels or {}), u: dept}
+                rep["departments_named"] = rep.get("departments_named", 0) + 1
+            db.flush()
     db.commit()
     return rep

@@ -178,10 +178,21 @@ blueprint's deployment section lists the exact steps for them.
 
 ## Adding more institutions from the Excel list
 
-1. Open a batch file from the `data/institution_batches` folder, for example `ISRIP_batch_001.xlsx`. Batch 1 holds the most research-active national labs. The "How to fill" tab explains each step.
-2. For each institution, open its website (column H), find the page that lists its scientists or faculty, and paste that page's link into the yellow column M. If an institution has several such pages, put each link on its own line in the same cell. If you can't find a page, leave the cell empty.
-3. Save the file.
-4. In the app, go to **Crawler**, then **Import institution list**, and choose the file. You can choose several files at once. The app shows how many pages it added, and lists any links it could not use.
-5. The new institutions appear under **Registered websites**. Press **Run** on each one you want collected. Nothing runs by itself.
+The `data/institution_batches` folder holds 38 Excel files of 100 institutes each. Batch 1 has the most research-active national labs.
 
-You can upload the same file again after adding more links. Links that are already in the app are not added twice.
+**Step A: let the app find the department pages (recommended)**
+1. In the app, go to **Crawler**, then **Find department pages**, and choose a batch file. You can choose several.
+2. The app visits each institute's website. It follows robots.txt and waits 5 seconds between pages, so it takes about 2 to 4 minutes per institute, or 3 to 6 hours for a batch of 100. You can leave it running and close the browser. Crawls you start meanwhile wait until it finishes.
+3. When it says "done", press **Download**. You get the same file with a row under each institute for every department found (green cells). The notes column says when nothing could be found.
+4. Check the green rows, delete wrong ones, and add any that are missing.
+
+**Step B: fill in by hand (for anything the app missed)**
+- Paste the link of the page that lists the institute's scientists or faculty into the yellow column M.
+- **Several departments?** Insert a row under the institute for each department (right-click the row number, then Insert). In that row fill only column M (the link) and column N (the department name). Or put several links in one cell, each on its own line (Alt+Enter on Windows, Option+Enter on Mac). You can write the department first, like `Chemistry: https://...`.
+
+**Step C: import**
+1. Go to **Crawler**, then **Import institution list**, and choose the file. The app shows how many pages it added and lists any links it could not use.
+2. The institutes appear under **Registered websites**. Press **Run** on each one. Nothing runs by itself.
+3. Researchers found on a department's page are saved with that department's name. An institute with many departments automatically gets a bigger page allowance (about 80 pages per department, up to 3,000).
+
+You can upload the same file again after adding more links. Links already in the app are not added twice.

@@ -1,6 +1,7 @@
 """Crawler management, verification/review, search, export, dashboard."""
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
@@ -69,6 +70,64 @@ async def import_institutions(file: UploadFile = File(...), db: Session = Depend
     audit(db, user, "institutions.import", "file", file.filename or "", **{k: v for k, v in rep.items() if k != "problems"})
     db.commit()
     return rep
+
+
+def _dept_job_out(j: Job) -> dict:
+    p = j.payload or {}
+    return {"id": j.id, "status": j.status, "file": p.get("file", ""), "done": p.get("done", 0), "total": p.get("total"),
+            "current": p.get("current", ""), "ready": bool(p.get("ready")), "stopped": bool(p.get("stopped")),
+            "error": j.error, "created_at": j.created_at.isoformat() if j.created_at else None}
+
+
+@router.post("/department-finder")
+async def start_find_departments(file: UploadFile = File(...), db: Session = Depends(get_db),
+                                 user: User = Depends(require("crawl"))):
+    """Upload a batch; the worker visits each website and returns it with department pages filled in."""
+    from ..services.dept_finder import job_dir
+    from openpyxl import load_workbook
+    import io as _io
+    data = await file.read()
+    try:
+        load_workbook(_io.BytesIO(data), read_only=True)
+    except Exception:
+        raise HTTPException(422, "This file could not be opened as an Excel (.xlsx) file.")
+    j = Job(kind="find_departments", payload={"file": file.filename or "batch.xlsx", "done": 0})
+    db.add(j)
+    db.flush()
+    (job_dir(j.id) / "input.xlsx").write_bytes(data)
+    audit(db, user, "institutions.find_departments", "job", j.id, file=file.filename)
+    db.commit()
+    return _dept_job_out(j)
+
+
+@router.get("/department-finder")
+def list_find_departments(db: Session = Depends(get_db), user: User = Depends(require("crawl"))):
+    jobs = db.scalars(select(Job).where(Job.kind == "find_departments").order_by(Job.id.desc()).limit(20)).all()
+    return [_dept_job_out(j) for j in jobs]
+
+
+@router.post("/department-finder/{jid}/stop")
+def stop_find_departments(jid: int, db: Session = Depends(get_db), user: User = Depends(require("crawl"))):
+    j = db.get(Job, jid)
+    if not j or j.kind != "find_departments":
+        raise HTTPException(404, "not found")
+    if j.status == "queued":
+        j.status = "cancelled"
+    j.payload = {**(j.payload or {}), "stop": True}
+    db.commit()
+    return _dept_job_out(j)
+
+
+@router.get("/department-finder/{jid}/download")
+def download_find_departments(jid: int, db: Session = Depends(get_db), user: User = Depends(require("crawl"))):
+    from ..services.dept_finder import job_dir
+    j = db.get(Job, jid)
+    if not j or j.kind != "find_departments" or not (j.payload or {}).get("ready"):
+        raise HTTPException(404, "not ready")
+    name = re.sub(r"\.xlsx$", "", (j.payload or {}).get("file", "batch")) + "_with_departments.xlsx"
+    return Response((job_dir(jid) / "output.xlsx").read_bytes(),
+                    media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @router.patch("/crawl/targets/{tid}")

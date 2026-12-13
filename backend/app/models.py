@@ -285,6 +285,7 @@ class CrawlTarget(TS, Base):
     institution_id: Mapped[int] = mapped_column(ForeignKey("institutions.id"), index=True)
     start_url: Mapped[str] = mapped_column(String(1000))
     seed_urls: Mapped[list] = mapped_column(JSON, default=list)  # optional known directory pages
+    seed_labels: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # {seed url: department name}
     schedule: Mapped[str] = mapped_column(String(20), default="monthly")  # manual|daily|weekly|monthly
     max_pages: Mapped[int] = mapped_column(Integer, default=500)
     max_depth: Mapped[int] = mapped_column(Integer, default=4)

@@ -29,6 +29,7 @@ A–L in `docs/BLUEPRINT.md` (published page: blueprint.html). 100 pilot institu
 
 ## Stage 4: National expansion (started)
 - ✅ 13 Dec: list of 3,749 Indian research institutions from OpenAlex/ROR (CC0), ranked research-active labs first, in 38 Excel batches of 100 (data/institution_batches). Owner fills in researcher-page links; the app imports them (Crawler > Import institution list). Tested; nothing auto-runs.
+- ✅ 13 Dec: departments. Several pages per institute (extra rows or several links per cell, optional department name); researchers get the department of the page they were found on; page allowance grows with the number of department pages. "Find department pages" job visits each website (robots.txt, 5 s delay) and returns the batch with department rows filled in; rules checked against the real IIT Delhi and IARI sites.
 Plan in blueprint section D. Needs: Celery/Redis workers, PostgreSQL full-text search, server deployment.
 
 ## Stage 5: Biolinx layer
