@@ -2,7 +2,7 @@
 
 Date: 13 December 2026. Everything below was actually run; nothing is projected.
 
-## 1. Automated tests: 49 passed, 0 failed (on SQLite and on PostgreSQL)
+## 1. Automated tests: 53 passed, 0 failed (on SQLite and on PostgreSQL)
 
 `cd backend && python -m pytest -q tests/` → `40 passed`
 
@@ -82,6 +82,15 @@ data. The NCCS data already collected contains these wrong records, so a clean r
 **CDFD failed:** the seed list had `http://www.cdfd.org.in/`; the site serves https. Corrected, and CDFD's
 "Faculty and scientists" page (`cdfd.org.in/people-page-details/1`) added as a starting point. Twelve
 other seed addresses are plain http; the crawler now retries any failing http:// address on https://.
+
+**Contacts (owner feedback 13 Dec): emails and phones were missing.** Checked two CSMCRI profile pages
+(node/3111, node/10740). Causes: (1) CSIR staff e-mails on `csir.res.in` were dropped because only the
+institute's own domain was accepted; (2) one-person "Contact Details" pages without a "research interests"
+section were not recognised as profiles; (3) phone numbers were not extracted at all. Fixes: institutional
+e-mails on Indian government/academic domains are kept (free-mail still dropped); contact-style profile pages
+recognised; office/landline numbers stored exactly as published (e.g. "241422", no area code added), mobile,
+fax and residence numbers never collected; both shown in the directory, profile and all exports. Pages are
+re-read automatically when extraction rules change. Tests added with fictional pages modelled on that layout.
 
 **Still to do:** a spot check of 30 random researchers against their source pages (name, designation,
 department, email), and review of the 22 duplicate pairs. Accuracy will be recorded here.

@@ -37,6 +37,7 @@ def researcher_brief(r: Researcher, why: list[str] | None = None) -> dict:
             "specialisations": sorted({s.node.name for s in r.specialisations}),
             "verification": r.verification, "record_status": r.record_status, "confidence": r.confidence,
             "last_verified_at": _d(r.last_verified_at), "is_demo": r.is_demo,
+            "official_email": r.official_email, "official_phone": r.official_phone,
             "source_url": r.primary_evidence.url if r.primary_evidence else None, "why": why or []}
 
 
@@ -44,7 +45,7 @@ def researcher_full(r: Researcher, phd: list[PhdRecord], supervised: list[PhdRec
     return {**researcher_brief(r), "name_variants": r.name_variants, "qualifications": r.qualifications,
             "highest_qualification": r.highest_qualification, "phd_status": r.phd_status,
             "research_interests": r.research_interests, "keywords": r.keywords, "orcid": r.orcid,
-            "scholar_url": r.scholar_url, "profile_url": r.profile_url, "official_email": r.official_email,
+            "scholar_url": r.scholar_url, "profile_url": r.profile_url,
             "employment_status": r.employment_status, "first_seen_at": _d(r.first_seen_at),
             "last_seen_at": _d(r.last_seen_at),
             "affiliations": [affiliation(a) for a in sorted(r.affiliations, key=lambda a: (not a.is_current, a.id))],

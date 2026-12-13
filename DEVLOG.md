@@ -11,7 +11,7 @@ A–L in `docs/BLUEPRINT.md` (published page: blueprint.html). 100 pilot institu
 | Login, roles (admin/curator/viewer/sales), audit log | ✅ | JWT, bcrypt |
 | Admin dashboard | ✅ | all figures from DB queries |
 | Institution registry + website registration | ✅ | 100 pilot seeded; add/edit via API and screens |
-| Researcher DB, PhD DB, departments, labs | ✅ | evidence on every record; grades A/B/C |
+| Researcher DB, PhD DB, departments, labs | ✅ | evidence on every record; grades A/B/C; official email + office phone as published |
 | Crawler (robots, delay, conditional GET, snapshots, sitemaps, link scoring, bot-wall detection) | ✅ on test site · 🟡 real sites | |
 | Extraction: rule-based | ✅ on test site · 🟡 real sites | |
 | Extraction: Claude | ✅ guard tested with fake model · 🟡 needs API key | |

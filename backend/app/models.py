@@ -163,6 +163,8 @@ class Researcher(TS, Base):
     scholar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     profile_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     official_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Office / landline number exactly as published on the official page (never mobile or residence).
+    official_phone: Mapped[str | None] = mapped_column(String(100), nullable=True)
     photo_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)  # only if lawful
     confidence: Mapped[float] = mapped_column(Float, default=0.0)
     # A = officially verified, B = extracted from identifiable public source, C = historical / needs review
@@ -324,6 +326,8 @@ class CrawlPage(TS, Base):
     content_type: Mapped[str] = mapped_column(String(100), default="")
     content_hash: Mapped[str] = mapped_column(String(64), default="")
     etag: Mapped[str] = mapped_column(String(200), default="")
+    # Version of the extraction rules last applied to this page; pages are re-read when the rules improve.
+    extractor_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
     last_modified: Mapped[str] = mapped_column(String(100), default="")
     title: Mapped[str] = mapped_column(String(500), default="")
     fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

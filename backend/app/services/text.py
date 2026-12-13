@@ -141,6 +141,69 @@ def find_emails(text: str) -> list[str]:
     return res
 
 
+FREE_MAIL = {"gmail.com", "yahoo.com", "yahoo.co.in", "hotmail.com", "outlook.com", "rediffmail.com", "live.com",
+             "icloud.com", "protonmail.com", "aol.com", "ymail.com", "mail.com", "zoho.com"}
+# Government / research / academic domains in India: an e-mail published on an official page with one of
+# these suffixes is an institutional address (e.g. a CSMCRI scientist on csir.res.in).
+OFFICIAL_SUFFIXES = (".gov.in", ".nic.in", ".res.in", ".ac.in", ".edu.in", ".ernet.in", ".org.in")
+
+
+def official_email_ok(email: str, domain: str | None) -> bool:
+    """Keep only institutional e-mails: the institution's own domain or an Indian government/academic domain.
+    Free-mail addresses are treated as personal and dropped."""
+    if not email or "@" not in email:
+        return False
+    host = email.split("@")[-1].lower()
+    if host in FREE_MAIL:
+        return False
+    return (bool(domain) and email_on_domain(email, domain)) or host.endswith(OFFICIAL_SUFFIXES)
+
+
+_PHONE_LABEL = re.compile(r"\b(phone|telephone|tel|ph|office|off|landline|ext|extn|extension|contact\s*(?:no|number))\b\.?\s*(?:no\.?)?\s*[:\-\u2013]?\s*", re.I)
+_NO_PHONE_LABEL = re.compile(r"\b(mobile|mob|cell|cellphone|whatsapp|fax|residence|res\.|home)\b", re.I)
+_NUM = re.compile(r"(?:\+?91[\s\-]?)?(?:\(?0\d{2,4}\)?[\s\-/]?)?\d[\d\s\-/]{3,14}\d(?:\s*(?:ext|extn|x)\.?\s*\d{2,5})?", re.I)
+
+
+def _is_mobile(num: str) -> bool:
+    d = re.sub(r"\D", "", num)
+    d = d[2:] if len(d) == 12 and d.startswith("91") else d[1:] if len(d) == 11 and d.startswith("0") else d
+    return len(d) == 10 and d[0] in "6789"
+
+
+def _clean_phone(num: str) -> str | None:
+    n = re.sub(r"\s+", " ", num).strip(" /-,;")
+    digits = re.sub(r"\D", "", n)
+    if len(digits) < 4 or len(digits) > 15 or _is_mobile(n):
+        return None
+    if re.fullmatch(r"(19|20)\d{2}(\s*[-/]\s*(19|20)?\d{2})?", n):  # years, year ranges
+        return None
+    return n
+
+
+def find_phones(text: str, lines: list[str] | None = None, near_email: bool = False) -> list[str]:
+    """Office/landline numbers as written on the page (no STD code is added). Mobile numbers, fax and
+    residence numbers are never collected. Unlabelled numbers are accepted only from contact lines next to
+    an e-mail (near_email), e.g. CSMCRI profiles show "/ 241422" under the e-mail."""
+    out: list[str] = []
+    for line in (lines if lines is not None else re.split(r"\n|\s{3,}|\|", text)):
+        if _NO_PHONE_LABEL.search(line) and not _PHONE_LABEL.search(line):
+            continue
+        m = _PHONE_LABEL.search(line)
+        if m:
+            seg = line[m.end():]
+            seg = _NO_PHONE_LABEL.split(seg)[0]
+            for num in _NUM.findall(seg):
+                c = _clean_phone(num)
+                if c and c not in out:
+                    out.append(c)
+        elif near_email and re.fullmatch(r"[\s/+\-()0-9,.]*(?:ext\.?\s*\d+)?", line, re.I) and re.search(r"\d{4}", line):
+            for part in re.split(r",", line):
+                c = _clean_phone(part)
+                if c and c not in out:
+                    out.append(c)
+    return out[:3]
+
+
 def email_on_domain(email: str, domain: str) -> bool:
     if not email or not domain:
         return False

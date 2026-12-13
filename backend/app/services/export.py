@@ -12,7 +12,7 @@ from openpyxl.utils import get_column_letter
 from ..models import Researcher
 
 COLUMNS = ["ISRIP ID", "Name", "Designation", "Role category", "Institution", "Department", "City", "State",
-           "Research interests", "Specialisations", "Highest qualification", "ORCID", "Official email",
+           "Research interests", "Specialisations", "Highest qualification", "ORCID", "Official email", "Office phone (as published)",
            "Profile URL", "Verification", "Record status", "Confidence", "Last verified", "Source URL",
            "Extraction method"]
 ATTRIBUTION = ("Source: ISRIP (India Scientific Research Intelligence Platform). Each row cites the public page it was "
@@ -27,7 +27,7 @@ def researcher_row(r: Researcher) -> list:
             cur.institution.name if cur else None, cur.unit.name if cur and cur.unit else None,
             cur.institution.city if cur else None, cur.institution.state if cur else None,
             r.research_interests, "; ".join(sorted({s.node.name for s in r.specialisations})), r.highest_qualification,
-            r.orcid, r.official_email, r.profile_url, r.verification, r.record_status, r.confidence,
+            r.orcid, r.official_email, r.official_phone, r.profile_url, r.verification, r.record_status, r.confidence,
             r.last_verified_at.date().isoformat() if r.last_verified_at else None,
             ev.url if ev else None, ev.extraction_method if ev else None]
 

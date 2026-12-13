@@ -11,7 +11,7 @@ from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup, NavigableString, Tag
 
-from ..text import (DESIGNATION_HINT, ORCID_RE, clean_name, extract_qualifications, find_emails, normalise_designation,
+from ..text import (DESIGNATION_HINT, find_phones, ORCID_RE, clean_name, extract_qualifications, find_emails, normalise_designation,
                     orcid_checksum_ok)
 
 NAME_STOP = {
@@ -41,6 +41,7 @@ class PersonCandidate:
     designation: str | None = None
     department: str | None = None
     email: str | None = None
+    phone: str | None = None
     profile_url: str | None = None
     research_interests: str | None = None
     qualifications: list[str] = field(default_factory=list)
@@ -113,6 +114,17 @@ def _interests_from_text(text: str) -> str | None:
     tail = re.split(r"\b(?:Publications?|Selected publications|Contact|Email|E-mail|Phone|Education|Awards?|Honou?rs?|Patents?)\b\s*[:\-]?", tail)[0]
     tail = tail.strip(" :-–")
     return tail[:1500] or None
+
+
+def _contact_phones(lines: list[str]) -> list[str]:
+    """Labelled office numbers anywhere; unlabelled numbers only on the 3 lines after an e-mail line."""
+    out = find_phones("", lines)
+    for i, ln in enumerate(lines):
+        if find_emails(ln) or "[at]" in ln.lower() or "(at)" in ln.lower():
+            for p in find_phones("", lines[i + 1:i + 4], near_email=True) + find_phones("", [re.sub(r"\S+@\S+", " ", ln)], near_email=True):
+                if p not in out:
+                    out.append(p)
+    return out
 
 
 def _ids(block: Tag, text: str, base_url: str) -> tuple[str | None, str | None]:
@@ -199,6 +211,7 @@ _COL_DESIG = re.compile(r"designation|position|status|category|post\b|title of p
 _COL_TOPIC = re.compile(r"topic|thesis|research (?:area|title|interest)|project", re.I)
 _COL_DEPT = re.compile(r"department|division|school|centre|unit|lab", re.I)
 _COL_EMAIL = re.compile(r"e-?mail", re.I)
+_COL_PHONE = re.compile(r"phone|tel|landline|ext|contact", re.I)
 
 
 def _cells(tr: Tag) -> list[Tag]:
@@ -214,6 +227,8 @@ def _table_columns(header: list[str]) -> dict[str, int]:
             cols.setdefault("name", i)
         elif _COL_EMAIL.search(h):
             cols.setdefault("email", i)
+        elif _COL_PHONE.search(h):
+            cols.setdefault("phone", i)
         elif _COL_DESIG.search(h):
             cols.setdefault("designation", i)
         elif _COL_TOPIC.search(h):
@@ -254,11 +269,13 @@ def _extract_tables(soup: BeautifulSoup, page_url: str, page_type: str) -> tuple
             sup = clean_name(get("supervisor"))[0] if get("supervisor") else (clean_name(sup_m.group(1))[0] if sup_m else None)
             topic_m, year_m = TOPIC_RE.search(row_text), YEAR_RE.search(row_text)
             emails = find_emails(get("email") or row_text)
+            phones = (find_phones("", [get("phone")], near_email=True) if get("phone") else find_phones(row_text))
             is_sch = bool(desig and re.search(r"scholar|student|JRF|SRF|ph\.?d|fellow", desig, re.I)
                           and not re.search(r"post", desig, re.I)) or (page_type == "phd_list" and not desig)
             found.append(PersonCandidate(
                 name=name, honorific=hon, designation=desig, department=get("department") or _dept_from_lines(extra),
-                email=emails[0] if emails else None, profile_url=_profile_link(cells[cols["name"]], name, page_url),
+                email=emails[0] if emails else None, phone=phones[0] if phones else None,
+                profile_url=_profile_link(cells[cols["name"]], name, page_url),
                 qualifications=extract_qualifications(get("name")),
                 supervisor_name=sup if sup and looks_like_name(sup) else None,
                 topic=get("topic") or (topic_m.group(1).strip() if topic_m else None),
@@ -308,13 +325,15 @@ def extract_people(html: str, page_url: str, page_type: str = "directory") -> li
         seen.add(name)
         orcid, scholar = _ids(block, text, page_url)
         dept = _dept_from_lines(lines)
+        phones = _contact_phones(lines)
         sup = SUPERVISOR_RE.search(text)
         topic = TOPIC_RE.search(text)
         year = YEAR_RE.search(text)
         is_sch = scholar_page or bool(designation and re.search(r"scholar|student|JRF|SRF|fellow", designation, re.I) and not re.search(r"post", designation, re.I))
         out.append(PersonCandidate(
             name=name, honorific=hon, designation=designation, department=dept,
-            email=emails[0] if emails else None, profile_url=_profile_link(block, name, page_url),
+            email=emails[0] if emails else None, phone=phones[0] if phones else None,
+            profile_url=_profile_link(block, name, page_url),
             research_interests=_interests_from_text(text), qualifications=extract_qualifications(text),
             orcid=orcid, scholar_url=scholar,
             supervisor_name=clean_name(sup.group(1))[0] if sup else None,
@@ -326,7 +345,7 @@ def extract_people(html: str, page_url: str, page_type: str = "directory") -> li
 
 def extract_profile(soup: BeautifulSoup, page_url: str) -> PersonCandidate | None:
     name, hon = None, ""
-    for el in soup.find_all(["h1", "h2", "h3"])[:8]:
+    for el in soup.find_all(["h1", "h2", "h3", "h4"])[:12]:
         t = _text(el)
         m = HONORIFIC_NAME_RE.search(t)
         raw = t[m.start():] if m else t
@@ -348,6 +367,7 @@ def extract_profile(soup: BeautifulSoup, page_url: str) -> PersonCandidate | Non
     emails = find_emails(text + " " + " ".join(a["href"][7:] for a in body.find_all("a", href=True) if a["href"].startswith("mailto:")))
     orcid, scholar = _ids(body, text, page_url)
     dept = _dept_from_lines(lines[:40])
+    phones = _contact_phones(lines[:200])
     interests = None
     for hdr in body.find_all(["h2", "h3", "h4", "strong", "b", "dt"]):
         if INTEREST_LABEL_RE.fullmatch(_text(hdr).rstrip(":").strip() + " ") or INTEREST_LABEL_RE.match(_text(hdr)):
@@ -365,7 +385,8 @@ def extract_profile(soup: BeautifulSoup, page_url: str) -> PersonCandidate | Non
         interests = _interests_from_text(text)
     return PersonCandidate(
         name=name, honorific=hon, designation=designation, department=dept,
-        email=emails[0] if emails else None, profile_url=page_url, research_interests=interests,
+        email=emails[0] if emails else None, phone=phones[0] if phones else None,
+        profile_url=page_url, research_interests=interests,
         qualifications=extract_qualifications(text[:4000]), orcid=orcid, scholar_url=scholar,
         is_scholar=bool(designation and re.search(r"scholar|student|JRF|SRF", designation, re.I)),
         snippet=text[:800])

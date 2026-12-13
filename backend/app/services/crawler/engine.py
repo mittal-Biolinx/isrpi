@@ -25,6 +25,9 @@ from .fetcher import Fetcher
 
 log = logging.getLogger(__name__)
 EXTRACT_TYPES = {"directory", "profile", "phd_list", "historical"}
+# Bump when extraction rules change so unchanged pages are read again with the new rules.
+EXTRACTOR_VERSION = 3
+
 SCHEDULE_DAYS = {"daily": 1, "weekly": 7, "monthly": 30}
 
 
@@ -171,7 +174,9 @@ def run_crawl(db: Session, target_id: int, fetcher: Fetcher | None = None, llm_c
             page.title = (pc.signals.get("title") or "")[:500]
             report["page_types"][ptype] = report["page_types"].get(ptype, 0) + 1
 
-            if not unchanged and (pc.page_type in EXTRACT_TYPES or (is_pdf and pc.page_type != "other")):
+            stale = page.extractor_version != EXTRACTOR_VERSION
+            if (not unchanged or stale) and (pc.page_type in EXTRACT_TYPES or (is_pdf and pc.page_type != "other")):
+                page.extractor_version = EXTRACTOR_VERSION
                 before_ids = {a.researcher_id for a in db.scalars(
                     select(Affiliation).join(Evidence, Affiliation.evidence_id == Evidence.id).where(Evidence.page_id == page.id))}
                 cands, method = None, "heuristic"

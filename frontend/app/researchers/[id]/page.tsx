@@ -60,6 +60,7 @@ export default function Researcher({ params }: { params: Promise<{ id: string }>
               <dt className="text-neutral-500">Scholar</dt><dd>{r.scholar_url ? <a className="lnk" href={r.scholar_url} target="_blank" rel="noreferrer">profile</a> : "–"}</dd>
               <dt className="text-neutral-500">Profile</dt><dd className="break-all">{r.profile_url ? <a className="lnk" href={r.profile_url} target="_blank" rel="noreferrer">{r.profile_url}</a> : "–"}</dd>
               <dt className="text-neutral-500">Official email</dt><dd className="break-all">{r.official_email || "–"}</dd>
+              <dt className="text-neutral-500">Office phone</dt><dd>{r.official_phone ? <>{r.official_phone}<div className="text-xs text-neutral-500">As published on the source page{/^\s*(\+|0)/.test(r.official_phone) ? "" : " (area code not shown there)"}</div></> : "–"}</dd>
               <dt className="text-neutral-500">Qualification</dt><dd>{r.highest_qualification || "–"}</dd>
               <dt className="text-neutral-500">Name variants</dt><dd>{(r.name_variants || []).join("; ")}</dd>
             </dl></div>

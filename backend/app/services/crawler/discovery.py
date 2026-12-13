@@ -138,6 +138,11 @@ def classify_page(html: str, url: str) -> PageClass:
         return PageClass("directory", 3.0 + people_count / 10, signals)
     if interests and (honorifics >= 1 or designations >= 1) and people_count <= 3:
         return PageClass("profile", 4.0, signals)
+    # Single-person pages without a "research interests" section, e.g. "Contact Details" + name + e-mail
+    profile_marks = re.search(r"contact details|academic qualifications?|educational qualifications?|bio-?data|"
+                              r"curriculum vitae|personal profile|profile of", text, re.I)
+    if profile_marks and emails >= 1 and (honorifics >= 1 or designations >= 1) and people_count <= 3:
+        return PageClass("profile", 3.5, signals)
     if re.search(r"\b(lab|laboratory)\b", low_head):
         return PageClass("laboratory", 1.5, signals)
     if re.search(r"\b(department|division|school|centre|center)\b", low_head):

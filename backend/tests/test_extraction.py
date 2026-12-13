@@ -97,3 +97,48 @@ def test_administrative_staff_are_not_researchers():
     from app.services.text import is_non_research
     assert is_non_research("Section Officer") and is_non_research("Senior Assistant (Accounts)")
     assert not is_non_research("Technical Assistant") and not is_non_research("Assistant Professor")
+
+
+CONTACT_PROFILE = """<html><head><title>Dr. R. Testkumar | Fictional Institute</title></head><body>
+<h1>Fictional Salt Research Institute</h1><h3>Academic Qualifications</h3><h3>Contact Details</h3>
+<h4>Dr. R. Testkumar</h4><p>Sr. Principal Scientist</p><p>rtestkumar@fsri.res.in</p><p>/ 241422</p>
+<p>Mobile: 9876543210</p></body></html>"""  # fictional person, layout modelled on a real CSIR profile page
+
+
+def test_contact_profile_page_gives_email_and_office_phone():
+    from app.services.crawler.discovery import classify_page
+    assert classify_page(CONTACT_PROFILE, "https://fsri.res.in/node/1").page_type == "profile"
+    (c,) = extract_people(CONTACT_PROFILE, "https://fsri.res.in/node/1", "profile")
+    assert c.name == "R. Testkumar" and c.email == "rtestkumar@fsri.res.in"
+    assert c.phone == "241422"  # as published; the mobile number is never collected
+
+
+def test_obfuscated_email_and_labelled_phone_in_directory():
+    html = """<html><body><h1>Scientists</h1>
+    <div class="p"><h3>Dr. Asha Fixture</h3><p>Principal Scientist</p><p>Email: asha[at]fsri[dot]res[dot]in</p><p>Phone: 0278-2567760 Ext. 7010</p></div>
+    <div class="p"><h3>Dr. Vikas Example</h3><p>Senior Scientist</p><p>vikas.example@csir.res.in</p><p>Tel: 2567761, Fax: 2566970</p></div>
+    <div class="p"><h3>Dr. Mohan Sample</h3><p>Scientist</p><p>mohan.sample@gmail.com</p><p>Mob: 9988776655</p></div>
+    </body></html>"""  # fictional
+    people = {c.name: c for c in extract_people(html, "https://fsri.res.in/scientists", "directory")}
+    assert people["Asha Fixture"].email == "asha@fsri.res.in" and people["Asha Fixture"].phone == "0278-2567760 Ext. 7010"
+    assert people["Vikas Example"].phone == "2567761"
+    assert people["Mohan Sample"].phone is None
+
+
+def test_official_email_rule():
+    from app.services.text import official_email_ok
+    assert official_email_ok("x@csir.res.in", "csmcri.res.in")  # parent-agency domain
+    assert official_email_ok("x@csmcri.res.in", "csmcri.res.in")
+    assert not official_email_ok("x@gmail.com", "csmcri.res.in")
+
+
+def test_new_columns_added_to_existing_database(tmp_path):
+    from sqlalchemy import inspect, text
+    from app.db import init_db, make_engine
+    eng = make_engine(f"sqlite:///{tmp_path}/old.db")
+    init_db(eng)
+    with eng.begin() as c:
+        c.execute(text("ALTER TABLE researchers DROP COLUMN official_phone"))
+    assert "official_phone" not in {x["name"] for x in inspect(eng).get_columns("researchers")}
+    init_db(eng)
+    assert "official_phone" in {x["name"] for x in inspect(eng).get_columns("researchers")}

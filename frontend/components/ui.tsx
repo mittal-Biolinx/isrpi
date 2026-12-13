@@ -38,7 +38,7 @@ export function ResearcherTable({ items, showWhy }: { items: any[]; showWhy?: bo
   return (
     <div className="overflow-x-auto">
       <table className="tbl">
-        <thead><tr><th>Name</th><th>Designation</th><th>Institution</th><th>State</th><th>Specialisations</th><th>Grade</th><th>Source</th></tr></thead>
+        <thead><tr><th>Name</th><th>Designation</th><th>Institution</th><th>Email / office phone</th><th>State</th><th>Specialisations</th><th>Grade</th><th>Source</th></tr></thead>
         <tbody>
           {items.map((r) => (
             <tr key={r.id}>
@@ -47,6 +47,7 @@ export function ResearcherTable({ items, showWhy }: { items: any[]; showWhy?: bo
                 {showWhy && r.why?.length > 0 && <div className="text-xs text-neutral-500">{r.why.join(" · ")}</div>}</td>
               <td>{r.designation || "–"}<div className="text-xs text-neutral-500">{ROLE_LABEL[r.role_category] || ""}</div></td>
               <td>{r.institution_id ? <Link className="hover:underline" href={`/institutions/${r.institution_id}`}>{r.institution}</Link> : "–"}<div className="text-xs text-neutral-500">{r.unit || ""}</div></td>
+              <td className="text-xs break-all">{r.official_email ? <a className="lnk" href={`mailto:${r.official_email}`}>{r.official_email}</a> : "–"}<div>{r.official_phone || ""}</div></td>
               <td>{r.state || "–"}</td>
               <td>{(r.specialisations || []).slice(0, 4).map((s: string) => <span key={s} className="tag">{s}</span>)}</td>
               <td><Grade g={r.verification} /><div className="text-xs text-neutral-500">{fmtDate(r.last_verified_at)}</div></td>

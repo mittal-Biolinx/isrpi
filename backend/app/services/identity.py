@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from ..models import (Affiliation, DuplicateCandidate, Evidence, Institution, OrgUnit, PhdRecord, Researcher,
                       ReviewItem)
 from .extraction.heuristic import PersonCandidate
-from .text import (classify_designation, clean_name, email_on_domain, highest_qualification, is_pi_designation,
+from .text import (official_email_ok, classify_designation, clean_name, email_on_domain, highest_qualification, is_pi_designation,
                    name_key, name_tokens)
 
 
@@ -134,8 +134,9 @@ def ingest_candidate(db: Session, inst: Institution, c: PersonCandidate, ev: Evi
     display, hon = clean_name(c.name)
     c.name = display or c.name
     email = c.email.lower() if c.email else None
-    # Only keep e-mails published on the institution's own domain (official professional e-mail).
-    if email and inst.domain and not email_on_domain(email, inst.domain):
+    # Only institutional e-mails: the institution's own domain or an Indian government/academic domain
+    # (e.g. csir.res.in for CSIR labs). Free-mail addresses are treated as personal and dropped.
+    if email and not official_email_ok(email, inst.domain):
         email = None
     c.email = email
     match, possible = find_match(db, inst, c)
@@ -149,7 +150,7 @@ def ingest_candidate(db: Session, inst: Institution, c: PersonCandidate, ev: Evi
                        qualifications=c.qualifications, highest_qualification=highest_qualification(c.qualifications),
                        phd_status=("completed" if "phd" in c.qualifications else ("pursuing" if role == "phd_scholar" else None)),
                        research_interests=c.research_interests, orcid=c.orcid, scholar_url=c.scholar_url,
-                       profile_url=c.profile_url, official_email=email, confidence=conf,
+                       profile_url=c.profile_url, official_email=email, official_phone=c.phone, confidence=conf,
                        verification="C" if historical else "B",
                        record_status="historical" if historical else "current",
                        last_verified_at=t, last_seen_at=t, primary_evidence_id=ev.id)
@@ -172,7 +173,8 @@ def ingest_candidate(db: Session, inst: Institution, c: PersonCandidate, ev: Evi
             r.name_variants = list(r.name_variants or []) + [c.name]
         changes = {}
         for fld, val in (("research_interests", c.research_interests), ("orcid", c.orcid), ("scholar_url", c.scholar_url),
-                         ("profile_url", c.profile_url), ("official_email", email)):
+                         ("profile_url", c.profile_url), ("official_email", email),
+                         ("official_phone", c.phone)):
             if val and getattr(r, fld) != val:
                 if getattr(r, fld) and r.verification == "A":
                     changes[fld] = {"old": getattr(r, fld), "new": val}

@@ -75,7 +75,7 @@ def _lead(l: BxLead) -> dict:
             "city": l.institution.city, "researcher_id": l.researcher_id, "researcher": r.full_name if r else None,
             "designation": cur.designation if cur else None, "department": cur.unit.name if cur and cur.unit else None,
             "research_area": r.research_interests[:300] if r and r.research_interests else None,
-            "official_email": r.official_email if r else None, "verification": r.verification if r else None,
+            "official_email": r.official_email if r else None, "official_phone": r.official_phone if r else None, "verification": r.verification if r else None,
             "categories": sorted({x["category"] for x in l.relevance}), "relevance": l.relevance, "score": l.score,
             "territory": l.territory.name if l.territory else None, "crm_status": l.crm_status,
             "assigned_to": l.assigned_to, "follow_up_status": l.follow_up_status, "notes": l.notes,
@@ -118,7 +118,7 @@ def export_leads(body: dict, db: Session = Depends(get_db), user: User = Depends
     rows = _lead_rows(db, body.get("level", "researcher"), body.get("territory_id"), body.get("status"), body.get("category"))
     rows = [l for l in rows if l.crm_status != "disqualified"][:5000]
     cols = ["Lead ID", "Institution", "City", "State", "Researcher", "Designation", "Department", "Research area",
-            "Relevant product categories", "Potential application", "Official email", "Verification", "Territory",
+            "Relevant product categories", "Potential application", "Official email", "Office phone", "Verification", "Territory",
             "CRM status", "Follow-up", "Source evidence"]
     data = []
     for l in rows:
@@ -126,7 +126,7 @@ def export_leads(body: dict, db: Session = Depends(get_db), user: User = Depends
         data.append([d["id"], d["institution"], d["city"], d["state"], d["researcher"], d["designation"], d["department"],
                      d["research_area"], "; ".join(d["categories"]),
                      "; ".join(sorted({x.get("application", "") for x in l.relevance if x.get("application")})),
-                     d["official_email"], d["verification"], d["territory"], d["crm_status"], d["follow_up_status"],
+                     d["official_email"], d["official_phone"], d["verification"], d["territory"], d["crm_status"], d["follow_up_status"],
                      "; ".join(sorted({x.get("evidence_url") or "" for x in l.relevance if x.get("evidence_url")}))])
     db.add(ExportLog(user_id=user.id, layer="commercial", fmt="xlsx", filters=body, rows=len(data)))
     audit(db, user, "bx.export", "bx_lead", "", rows=len(data))
